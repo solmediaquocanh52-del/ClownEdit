@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Bản 1.0.4: Messenger đã hết văng, nhưng log vẫn không về được Cài đặt — mọi kênh ghi ra ngoài từ trong app (cả vùng cài đặt lẫn file) đều bị chặn từ phía app, nên Trạng thái module bên dưới có thể vẫn ghi 'chưa từng nạp'. Từ bản này, trạng thái + log xem NGAY TRONG APP: mở app đích sẽ thấy nút tròn ClownEdit nổi bên phải màn hình, bấm vào là bảng trạng thái + log + nút Dò ngay + Xuất log của chính app đó. Trang Cài đặt này chỉ còn để bật/tắt và dọn dẹp.</string>
+			<key>label</key>
+			<string>Trạng thái</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Bật ClownEdit</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Bật ClownEdit (tổng)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Dò theo từng app</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>app_messenger</string>
+			<key>label</key>
+			<string>Messenger</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>app_whatsapp</string>
+			<key>label</key>
+			<string>WhatsApp</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>app_imessage</string>
+			<key>label</key>
+			<string>Tin nhắn (iMessage) — mã ứng viên</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>app_instagram</string>
+			<key>label</key>
+			<string>Instagram</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>app_telegram</string>
+			<key>label</key>
+			<string>Telegram</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>app_facebook</string>
+			<key>label</key>
+			<string>Facebook</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>app_tiktok</string>
+			<key>label</key>
+			<string>TikTok</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Cách chính từ 1.0.4: mở app đích, bấm nút tròn ClownEdit trong app, bấm Dò ngay ngay trong bảng đó rồi Xuất log từ đó. Nút Dò ngay bên dưới (phát lệnh cho app đang mở) và Trạng thái module vẫn giữ, nhưng kênh cài đặt có thể bị app chặn nên 'chưa từng nạp' không có nghĩa là module không chạy — bảng trong app mới là nơi xem chính.</string>
+			<key>label</key>
+			<string>Dò &amp; trạng thái</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>scanNowTapped</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Dò ngay (app đang mở sẽ quét)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>statusTapped</string>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Trạng thái module</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Log dò</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>exportLogTapped</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Xuất log ra file (chia sẻ)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>openLogTapped</string>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Xem log</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>clearLogTapped</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Xoá log</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Module sửa Messenger có công tắc riêng, mặc định TẮT để phần dò chạy độc lập. Chỉ bật khi muốn test sửa: mở lại hẳn Messenger, ấn giữ 0.55 giây lên bong bóng chữ để mở bảng sửa. Nếu Messenger lại văng, tắt công tắc này là module sửa nghỉ hẳn (phần dò vẫn chạy).</string>
+			<key>label</key>
+			<string>Sửa Messenger (thử nghiệm)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.anhdang.clownedit</string>
+			<key>key</key>
+			<string>edit_messenger</string>
+			<key>label</key>
+			<string>Bật module sửa Messenger</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Bản sửa (Messenger)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>clearEditsTapped</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Xoá mọi bản sửa</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>ClownEdit 1.0.4 — dò v2 (quét tay bằng nút Dò ngay, không tự quét khi mở app) + bảng trạng thái/log TRONG APP (nút tròn ClownEdit nổi trong từng app, xuất log qua bảng chia sẻ của chính app — kênh kiểu ZUS) + module sửa Messenger thử nghiệm (công tắc riêng mặc định tắt): ấn giữ 0.55 giây lên bong bóng chữ trong Messenger để sửa nội dung hiển thị, khôi phục gốc ngay trong bảng sửa. Bản sửa chỉ lưu trong vùng cài đặt của ClownEdit trên máy này, không gửi đi đâu, người kia vẫn thấy tin gốc. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên selector, độ dài và số đếm. Mã Tin nhắn (iMessage) com.apple.MobileSMS là mã ỨNG VIÊN, chưa kiểm chứng trên máy thật. Sau khi đổi công tắc, mở lại hẳn app đích thì module mới nạp theo trạng thái mới.</string>
+			<key>label</key>
+			<string>ClownEdit 1.0.4</string>
+		</dict>
+	</array>
+</dict>
+</plist>

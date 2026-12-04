@@ -1,0 +1,9 @@
+Package: com.anhdang.clownedit
+Name: ClownEdit
+Version: 1.0.4
+Architecture: iphoneos-arm
+Description: ClownEdit 1.0.4 — DÒ v2 + BẢNG TRONG APP + SỬA MESSENGER (thử nghiệm, công tắc riêng mặc định tắt). Kết quả test 1.0.3 trên máy: Messenger hết văng nhưng log vẫn không về, Trạng thái module ghi 'chưa từng nạp' — mọi kênh ghi ra ngoài từ trong app (CFPreferences lẫn file) đều bị chặn từ phía app. 1.0.4 đổi hẳn sang bảng TRONG APP kiểu ZUS: mỗi app có nút tròn ClownEdit nổi, bấm vào xem trạng thái thật (công tắc đọc được, từng kênh ghi OK/thất bại) + log RAM + nút Dò ngay + Xuất log qua bảng chia sẻ của chính app. Dò v2 an toàn: chỉ quét khi bấm Dò ngay. Messenger khi bật công tắc sửa: ấn giữ 0.55 giây lên bong bóng chữ để sửa nội dung hiển thị ngay trên máy mình (người kia vẫn thấy tin gốc). 6 app còn lại vẫn ở chế độ dò.
+Maintainer: Anh Dang
+Author: Anh Dang
+Section: Tweaks
+Depends: preferenceloader, mobilesubstrate, firmware (>= 14.0), firmware (<< 19.0)

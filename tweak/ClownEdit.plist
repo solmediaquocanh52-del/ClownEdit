@@ -1,0 +1,1 @@
+{ Filter = { Bundles = ( "com.facebook.Messenger", "net.whatsapp.WhatsApp", "com.apple.MobileSMS", "com.burbn.instagram", "ph.telegra.Telegraph", "com.facebook.Facebook", "com.zhiliaoapp.musically" ); }; }
