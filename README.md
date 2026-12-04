@@ -1,8 +1,53 @@
-# ClownEdit 1.0.4 — Dò v2 + Bảng trong app + Sửa Messenger thử nghiệm (công tắc riêng, mặc định tắt)
+# ClownEdit 1.0.5 — Đọc cài đặt thẳng từ file + Kho bản sửa trong app + Công tắc sửa trong bảng
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.5 thay đổi gì so với 1.0.4
+
+Test 1.0.4 trên máy (2026-12-05) cho ra **hai nửa sự thật**:
+
+- **Facebook chạy tốt**: module nạp, nút tròn hiện, bảng trong app mở được,
+  log xuất được từ trong app. Đo từ trong Facebook: ghi file Preferences
+  THẤT BẠI, ghi `/var/tmp` THẤT BẠI, ghi **Documents của chính app OK**,
+  kênh CFPreferences không tự kiểm chứng được — và trang Cài đặt vẫn ghi
+  "chưa từng nạp".
+- **Messenger**: sau khi thoát hẳn mở lại thì nút tròn hiện, module chạy
+  (log Documents có đủ), nhưng bảng đọc **"sửa Messenger = TẮT"** dù anh đã
+  bật công tắc. Anh đào Filza theo hướng dẫn và tìm ra gốc rễ: file
+  `com.anhdang.clownedit.plist` nằm ở thư mục Preferences **phía jailbreak**
+  (`/private/preboot/.../dopamine-.../procursus/var/mobile/Library/Preferences`,
+  tức `/var/jb/var/mobile/Library/Preferences`) — nơi PreferenceLoader ghi
+  trên máy rootless — trong khi module đọc qua CFPreferences chỉ thấy thư
+  mục `/var/mobile/Library/Preferences` **trống rỗng**. Tức là công tắc ghi
+  một nơi, module đọc một nơi: mọi giá trị đọc ra đều là mặc định (tổng
+  BẬT, app BẬT, sửa TẮT) — trùng khớp 100% với mọi triệu chứng từ 1.0.1
+  tới nay, kể cả heartbeat không bao giờ tới được trang Trạng thái.
+
+1.0.5 sửa đúng gốc rễ đó (cùng bài ZUS đã chữa ở bản 1.1.2 của nó):
+
+- **Đọc cài đặt thẳng từ file**: lúc nạp, module đọc thẳng file plist ở
+  `/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist`
+  (dự phòng đường thường `/var/mobile/...`), giữ cả dict trong RAM; đọc
+  công tắc tra trong dict này trước, CFPreferences chỉ còn là dự phòng
+  cuối. Bảng trong app có thêm dòng **Nguồn cài đặt** và giá trị thật của
+  `edit_messenger` trong file để đối chiếu.
+- **Kho bản sửa chuyển vào Documents của chính app**
+  (`ClownEditEdits.plist`) — kênh ghi/đọc đã đo là chạy từ trong app. Nút
+  "Xoá mọi bản sửa" trong Cài đặt giờ gửi thêm thông báo Darwin riêng
+  (`clearEdits`) để module tự dọn kho file này.
+- **Công tắc sửa ngay trong bảng Messenger**: lưu vào
+  `Documents/ClownEditPanel.plist`, **ưu tiên cao nhất và ăn ngay** — kênh
+  dự phòng chắc chắn kể cả khi file cài đặt không tới được module.
+- **Quét ghi dồn từng 100 dòng** vào mọi kênh (trước đây gom hết rồi ghi
+  một lần ở cuối): Facebook ở 1.0.4 đổi pid ngay sau khi bấm Dò ngay trong
+  bảng, nghi vòng quét làm sập app — từ bản này nếu sập thì log vẫn còn
+  tới đúng chỗ sập để định vị.
+
+Còn mở: TikTok vẫn chưa thấy nút tròn dù đã thoát hẳn mở lại (chưa kiểm
+tra được container TikTok có file `ClownEdit.log` không — có file là module
+đã vào mà chết khâu gắn nút, không có là chưa chích vào được TikTok).
 
 ## 1.0.4 thay đổi gì so với 1.0.3
 
@@ -59,6 +104,12 @@ Giữ nguyên từ 1.0.2: dò v2 không tự quét (chỉ quét khi bấm **Dò 
 đang mở), vòng quét đã kẹp bộ nhớ an toàn, heartbeat + trang **Trạng thái module**.
 
 ## Cách sửa tin trong Messenger (bản thử nghiệm)
+
+Từ 1.0.5 có **hai cách bật** module sửa: công tắc "Bật module sửa
+Messenger" trong Cài đặt (đọc thẳng từ file, có hiệu lực khi mở lại hẳn
+Messenger) hoặc công tắc ngay trong bảng ClownEdit trong Messenger (ăn
+ngay, ưu tiên hơn). Kho bản sửa nằm trong Documents của Messenger
+(`ClownEditEdits.plist`) nên không còn phụ thuộc kênh cài đặt.
 
 0. Vào **Cài đặt → ClownEdit** bật công tắc **"Bật module sửa Messenger"**
    (mặc định tắt), rồi **mở lại hẳn Messenger**.

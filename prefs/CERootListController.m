@@ -5,10 +5,11 @@
 
 static NSString * const CELogFilePrimary = @"/var/mobile/Library/Preferences/ClownEdit.log";
 static NSString * const CELogFileFallback = @"/var/tmp/ClownEdit.log";
-static NSString * const CEExportFileName = @"ClownEdit-1.0.4-log.txt";
+static NSString * const CEExportFileName = @"ClownEdit-1.0.5-log.txt";
 static NSString * const CEPrefsDomain = @"com.anhdang.clownedit";
 static NSString * const CEScanNotifyName = @"com.anhdang.clownedit.scan";
 static NSString * const CEEditsNotifyName = @"com.anhdang.clownedit.editsChanged";
+static NSString * const CEClearEditsNotifyName = @"com.anhdang.clownedit.clearEdits";
 
 @implementation CERootListController
 
@@ -164,8 +165,11 @@ static NSString * const CEEditsNotifyName = @"com.anhdang.clownedit.editsChanged
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
                                              (__bridge CFStringRef)CEEditsNotifyName,
                                              NULL, NULL, true);
-        [self showSimpleAlertWithTitle:@"Đã xoá"
-                               message:@"Mọi bản sửa đã bị xoá. Mở lại Messenger để các bong bóng quay về nội dung gốc."];
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             (__bridge CFStringRef)CEClearEditsNotifyName,
+                                             NULL, NULL, true);
+        [self showSimpleAlertWithTitle:@"Đã gửi lệnh xoá"
+                               message:@"Từ 1.0.5 kho bản sửa nằm trong chính app Messenger. Mở Messenger lên (đang mở sẵn càng tốt) để nó nhận lệnh và dọn kho; các bong bóng quay về nội dung gốc khi danh sách nạp lại."];
     }]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Huỷ"
                                               style:UIAlertActionStyleCancel

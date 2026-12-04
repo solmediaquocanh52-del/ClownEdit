@@ -1,23 +1,26 @@
-// ClownEdit 1.0.4 — ban DO v2 + BANG TRONG APP (chan doan kenh ghi)
-// cho rieng Messenger (thi nghiem, cong tac rieng edit_messenger, MAC DINH TAT).
-// - Do cau truc: chi quet khi nhan thong bao Darwin "com.anhdang.clownedit.scan"
-//   tu nut "Do ngay" trong Cai dat. Ghi log theo DOT (gom chuoi, ghi 1 lan).
-// - Log KENH CHINH tu 1.0.3: mang dong log luu ngay trong CFPreferences domain
-//   com.anhdang.clownedit, khoa "log_<app>" (toi da 300 dong/app, qua cfprefsd —
-//   cung co che voi cong tac + heartbeat ma Cai dat doc duoc chac chan).
-//   File log chi con la kenh phu: /var/mobile/Library/Preferences/ClownEdit.log,
-//   du phong /var/tmp va tmp cua app (app Meta chan ghi file truc tiep —
-//   1.0.1/1.0.2 tren may anh khong tao duoc file log nao).
-// - Heartbeat: moi module ghi trang thai vao CFPreferences domain
-//   com.anhdang.clownedit, khoa "heartbeat_<app>" de trang Cai dat doc duoc
-//   ke ca khi file log chet.
-// - Sua Messenger (1.0.3 lam lai cho an toan): hai hook UILabel CHI lam viec
-//   tren LUONG CHINH va CHI thay chu (khong con gan gesture trong hook nong —
-//   do la loi 1.0.1/1.0.2 lam Messenger vang khi dang dung: thao tac UIKit
-//   ngoai main-thread). Gan cu chi an giu chuyen sang hook didMoveToWindow
-//   cua cell (luong chinh, mot lan moi nhan). An giu 0.55s len bong bong chu
-//   -> mo bang sua giong ZUS Anonymous; ban sua luu trong CFPreferences khoa
-//   "edits_messenger" (chu goc -> chu moi), chi doi HIEN THI tren may minh.
+// ClownEdit 1.0.5 — DOC CAI DAT THANG TU FILE (sua goc re vu cong tac
+// doc ra mac dinh) + kho ban sua trong Documents cua app + cong tac sua
+// ngay trong bang + quet ghi don tung dot.
+//
+// PHAT HIEN QUYET DINH tren may anh (1.0.4, Filza): trang Cai dat ghi file
+// cai dat vao /var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist
+// (thu muc Preferences cua phia jailbreak tren Dopamine rootless), con
+// module trong app doc qua CFPreferences thi cfprefsd chi cho thay thu
+// muc /var/mobile/Library/Preferences — o do KHONG co file nao, nen cong
+// tac doc ra toan gia tri mac dinh du anh da bat (sua Messenger luon TAT).
+// Cung benh ZUS tung chua o ban 1.1.2 cua no: DOC THANG FILE truoc,
+// CFPreferences chi la du phong cuoi. Heartbeat/log mang ghi tu trong app
+// van bi chan nhu cu — bang trong app (1.0.4) van la kenh chan doan chinh.
+// - Kho ban sua Messenger chuyen vao Documents cua chinh app
+//   (ClownEditEdits.plist): ghi/doc tu trong app da chung minh chay; nut
+//   "Xoa moi ban sua" trong Cai dat gio gui them thong bao Darwin rieng
+//   de module tu don kho file nay.
+// - Bang trong app co them CONG TAC SUA rieng cho Messenger (luu vao
+//   Documents/ClownEditPanel.plist, uu tien cao nhat, an ngay) — kenh du
+//   phong chac chan ke ca khi file cai dat khong toi duoc module.
+// - Quet class ghi don tung 100 dong vao file Documents (Facebook o 1.0.4
+//   doi pid ngay sau khi bam Do ngay trong bang — nghi quet lam sap app;
+//   ghi don de neu sap thi log van con toi dung cho sap).
 // Log KHONG chua noi dung tin nhan: chi ten class/selector, do dai, so dem.
 
 #import <UIKit/UIKit.h>
@@ -34,7 +37,10 @@ static NSString * const CELogPathPrimary = @"/var/mobile/Library/Preferences/Clo
 static NSString * const CELogPathFallback = @"/var/tmp/ClownEdit.log";
 static NSString * const CEScanNotification = @"com.anhdang.clownedit.scan";
 static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChanged";
-static NSString * const CETweakVersion = @"1.0.4";
+static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
+static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
+static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
+static NSString * const CETweakVersion = @"1.0.5";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -60,6 +66,8 @@ static BOOL CEViewIsInsideCell(UIView *view);
 static void CEAttachGesturesInView(UIView *view, NSInteger depth, NSUInteger *nodeCount);
 static UIWindow *CEKeyWindow(void);
 static void CEInstallBadgeIfNeeded(void);
+static void CELoadSettingsFile(void);
+static NSString *CEEditsFilePath(void);
 static void CEReloadEdits(void);
 static void CEPersistEdits(void);
 static BOOL CEIsApplying(void);
@@ -70,6 +78,9 @@ static void CEScanNotificationCallback(CFNotificationCenterRef center, void *obs
 static void CEEditsNotificationCallback(CFNotificationCenterRef center, void *observer,
                                         CFStringRef name, const void *object,
                                         CFDictionaryRef userInfo);
+static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, void *observer,
+                                             CFStringRef name, const void *object,
+                                             CFDictionaryRef userInfo);
 
 @interface CEEditGestureHandler : NSObject
 + (instancetype)sharedHandler;
@@ -89,6 +100,7 @@ static void CEEditsNotificationCallback(CFNotificationCenterRef center, void *ob
 - (void)exportTapped;
 - (void)scanTapped;
 - (void)hideBadgeTapped;
+- (void)panelEditSwitchChanged:(UISwitch *)sender;
 @end
 
 @interface CEEditorViewController : UIViewController
@@ -134,6 +146,9 @@ static NSInteger gCEChanFileTmp = -1;
 static NSInteger gCEChanFileDocs = -1;
 static BOOL gCEBadgeInstalled = NO;
 static BOOL gCEBadgeHidden = NO;
+static NSDictionary *gCESettingsDict = nil;  // noi dung file cai dat doc thang (1.0.5)
+static NSString *gCESettingsSource = nil;    // nguon cai dat da dung, bang bao lai
+static BOOL gCEEditEffective = NO;           // edit_messenger sau ca ghi de tu bang
 static char CEAssocGestureKey;
 
 static void CEEnsureState(void) {
@@ -289,9 +304,36 @@ static void CEWriteLogLine(NSString *line) {
 }
 
 // ---------------------------------------------------------------------------
-// Doc cong tac tu domain dung chung (cache 1 lan o %ctor)
+// Doc THANG file cai dat (1.0.5): thu file phia jailbreak truoc
+// (/var/jb/var/mobile/... — noi trang Cai dat that su ghi tren may anh),
+// roi file thuong (/var/mobile/...). Doc duoc thi giu ca dict trong RAM,
+// CEPrefBool tra cuu trong dict nay; CFPreferences chi la du phong cuoi.
+// ---------------------------------------------------------------------------
+static void CELoadSettingsFile(void) {
+    NSArray *paths = @[ CEJBPlistPath, CERealPlistPath ];
+    for (NSString *path in paths) {
+        NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:path];
+        if (dict) {
+            gCESettingsDict = [dict copy];
+            gCESettingsSource = [[NSString stringWithFormat:@"file thang: %@", path] copy];
+            return;
+        }
+    }
+    gCESettingsSource = @"CFPreferences (khong doc duoc file thang o ca 2 duong)";
+}
+
+// ---------------------------------------------------------------------------
+// Doc cong tac: uu tien dict file doc thang, sau do CFPreferences,
+// cuoi cung gia tri mac dinh.
 // ---------------------------------------------------------------------------
 static BOOL CEPrefBool(NSString *key, BOOL defaultValue) {
+    if (gCESettingsDict) {
+        id stored = gCESettingsDict[key];
+        if ([stored isKindOfClass:[NSNumber class]]) {
+            return [stored boolValue];
+        }
+        if (stored) return defaultValue;
+    }
     CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)key,
                                                           (__bridge CFStringRef)CEDomain);
     if (!value) return defaultValue;
@@ -400,8 +442,10 @@ static BOOL CEMethodNameMatches(NSString *selectorName) {
 static void CEProbeScanClasses(void) {
     CEEnsureState();
     CEWriteHeartbeat(@"dang quet");
+    CEWriteLogLine(@"quet: bat dau — ghi don tung 100 dong (app sap giua chung thi log van con toi cho sap)");
     NSMutableString *batch = [[NSMutableString alloc] init];
     NSUInteger lineCount = 0;
+    NSUInteger nextFlush = 100;
     BOOL capHit = NO;
     @try {
         int total = objc_getClassList(NULL, 0);
@@ -462,6 +506,11 @@ static void CEProbeScanClasses(void) {
                 }
                 free(methods);
             }
+            if (lineCount >= nextFlush) {
+                CEWriteLogLines(@[ batch ]);
+                batch = [[NSMutableString alloc] init];
+                nextFlush += 100;
+            }
         }
         free(classes);
         if (capHit) {
@@ -469,13 +518,9 @@ static void CEProbeScanClasses(void) {
         }
         NSString *doneStep = [NSString stringWithFormat:@"quet xong: %lu class",
                               (unsigned long)loggedClasses];
-        // Ghi ca dot MOT LAN — mot lan mo file, mot lan ghi, mot lan dong.
-        NSString *header = [NSString stringWithFormat:
-            @"--- bat dau quet (%@) ---\n", gCEShortName ? gCEShortName : @"?"];
-        NSMutableString *fullBatch = [[NSMutableString alloc] initWithString:header];
-        [fullBatch appendString:batch];
-        [fullBatch appendFormat:@"--- %@ ---\n", doneStep];
-        CEWriteLogLines(@[ fullBatch ]);
+        if ([batch length] > 0) CEWriteLogLines(@[ batch ]);
+        CEWriteLogLine([NSString stringWithFormat:@"--- %@ (%@) ---", doneStep,
+                        gCEShortName ? gCEShortName : @"?"]);
         CEWriteHeartbeat(doneStep);
     } @catch (NSException *exception) {
         CEWriteLogLine([NSString stringWithFormat:@"quet loi: %@",
@@ -570,27 +615,42 @@ static void CEAttachGesturesInView(UIView *view, NSInteger depth, NSUInteger *no
 }
 
 // ---------------------------------------------------------------------------
-// Kho ban sua Messenger: CFPreferences khoa "edits_messenger" la
-// NSDictionary chu goc -> chu moi. Nap o %ctor, nap lai khi nhan thong
-// bao editsChanged (Cai dat vua xoa / app khac vua sua).
+// Kho ban sua Messenger (1.0.5): NSDictionary chu goc -> chu moi luu trong
+// file Documents cua chinh app (ClownEditEdits.plist) — kenh ghi/doc tu
+// trong app da chung minh chay (file log Documents OK o 1.0.4). Doc file
+// truoc; khong co file moi doc CFPreferences (nhap lai ban cu neu con).
+// Ghi ca hai noi (file chinh + CFPreferences lam guong) cho tuong thich.
 // ---------------------------------------------------------------------------
+static NSString *CEEditsFilePath(void) {
+    NSString *docsDir = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,
+                                                             NSUserDomainMask, YES) firstObject];
+    return docsDir ? [docsDir stringByAppendingPathComponent:@"ClownEditEdits.plist"] : nil;
+}
+
 static void CEReloadEdits(void) {
     CEEnsureState();
-    CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)CEEditsKeyMessenger,
-                                                          (__bridge CFStringRef)CEDomain);
+    NSDictionary *stored = nil;
+    NSString *path = CEEditsFilePath();
+    if (path) stored = [NSDictionary dictionaryWithContentsOfFile:path];
+    if (!stored) {
+        CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)CEEditsKeyMessenger,
+                                                              (__bridge CFStringRef)CEDomain);
+        if (value) {
+            if (CFGetTypeID(value) == CFDictionaryGetTypeID()) {
+                stored = [(__bridge NSDictionary *)value copy];
+            }
+            CFRelease(value);
+        }
+    }
     [gCELock lock];
     [gCEEdits removeAllObjects];
-    if (value) {
-        if (CFGetTypeID(value) == CFDictionaryGetTypeID()) {
-            NSDictionary *stored = (__bridge NSDictionary *)value;
-            for (id key in stored) {
-                id val = stored[key];
-                if ([key isKindOfClass:[NSString class]] && [val isKindOfClass:[NSString class]]) {
-                    gCEEdits[key] = val;
-                }
+    if (stored) {
+        for (id key in stored) {
+            id val = stored[key];
+            if ([key isKindOfClass:[NSString class]] && [val isKindOfClass:[NSString class]]) {
+                gCEEdits[key] = val;
             }
         }
-        CFRelease(value);
     }
     [gCELock unlock];
 }
@@ -601,6 +661,8 @@ static void CEPersistEdits(void) {
     [gCELock lock];
     snapshot = [gCEEdits copy];
     [gCELock unlock];
+    NSString *editsPath = CEEditsFilePath();
+    if (editsPath && snapshot) [snapshot writeToFile:editsPath atomically:YES];
     CFPreferencesSetAppValue((__bridge CFStringRef)CEEditsKeyMessenger,
                              (__bridge CFPropertyListRef)snapshot,
                              (__bridge CFStringRef)CEDomain);
@@ -639,6 +701,23 @@ static void CEEditsNotificationCallback(CFNotificationCenterRef center, void *ob
                                         CFStringRef name, const void *object,
                                         CFDictionaryRef userInfo) {
     if (gCEIsMessenger) CEReloadEdits();
+}
+
+static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, void *observer,
+                                             CFStringRef name, const void *object,
+                                             CFDictionaryRef userInfo) {
+    if (!gCEIsMessenger) return;
+    CEEnsureState();
+    [gCELock lock];
+    [gCEEdits removeAllObjects];
+    [gCELock unlock];
+    NSString *path = CEEditsFilePath();
+    if (path) [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+    CFPreferencesSetAppValue((__bridge CFStringRef)CEEditsKeyMessenger, NULL,
+                             (__bridge CFStringRef)CEDomain);
+    CFPreferencesAppSynchronize((__bridge CFStringRef)CEDomain);
+    CEWriteLogLine(@"edit: da xoa moi ban sua theo lenh tu Cai dat (kho file trong app da don)");
+    CEWriteHeartbeat(@"da xoa moi ban sua");
 }
 
 // ---------------------------------------------------------------------------
@@ -978,6 +1057,18 @@ static NSString *CEPanelInfoText(void) {
         [text appendFormat:@", sua Messenger=%@", gCEEditSwitchOn ? @"BAT" : @"TAT"];
     }
     [text appendString:@"\n"];
+    [text appendFormat:@"Nguon cai dat: %@\n", gCESettingsSource ? gCESettingsSource : @"?"];
+    if (gCEIsMessenger) {
+        NSString *rawEditText = @"khong co khoa";
+        id rawEdit = gCESettingsDict ? gCESettingsDict[@"edit_messenger"] : nil;
+        if ([rawEdit isKindOfClass:[NSNumber class]]) {
+            rawEditText = [rawEdit boolValue] ? @"BAT" : @"TAT";
+        } else if (rawEdit) {
+            rawEditText = @"kieu la";
+        }
+        [text appendFormat:@"edit_messenger trong file cai dat: %@; hieu luc (ke ca cong tac trong bang nay): %@\n",
+            rawEditText, gCEEditEffective ? @"BAT" : @"TAT"];
+    }
     [text appendFormat:@"Module: %@\n", gCEEnabled ? @"dang chay" : @"TAT theo cong tac doc duoc"];
     if (gCEIsMessenger) {
         [text appendFormat:@"Ban sua Messenger trong kho: %lu\n", (unsigned long)editCount];
@@ -1031,6 +1122,8 @@ static NSString *CEPanelInfoText(void) {
 @end
 
 @interface CEPanelViewController ()
+@property (nonatomic, strong) UISwitch *editSwitch;
+@property (nonatomic, strong) UILabel *editSwitchLabel;
 @property (nonatomic, strong) UITextView *infoView;
 @property (nonatomic, strong) UITextView *logView;
 @property (nonatomic, strong) UIButton *closeButton;
@@ -1084,6 +1177,24 @@ static NSString *CEPanelInfoText(void) {
     [self.hideButton addTarget:self action:@selector(hideBadgeTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:self.hideButton];
 
+    // Cong tac sua ngay trong bang (chi Messenger): luu vao Documents cua
+    // app, uu tien cao nhat, an ngay — kenh du phong chac chan khi file
+    // cai dat khong toi duoc module.
+    self.editSwitchLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+    self.editSwitchLabel.text = @"Sửa Messenger — công tắc trong app (ăn ngay, lưu trong app)";
+    self.editSwitchLabel.font = [UIFont systemFontOfSize:12.0];
+    self.editSwitchLabel.textColor = [UIColor labelColor];
+    self.editSwitchLabel.numberOfLines = 2;
+    self.editSwitchLabel.hidden = !gCEIsMessenger;
+    [self.view addSubview:self.editSwitchLabel];
+
+    self.editSwitch = [[UISwitch alloc] initWithFrame:CGRectZero];
+    self.editSwitch.on = gCEEditEffective;
+    self.editSwitch.hidden = !gCEIsMessenger;
+    [self.editSwitch addTarget:self action:@selector(panelEditSwitchChanged:)
+              forControlEvents:UIControlEventValueChanged];
+    [self.view addSubview:self.editSwitch];
+
     [self refreshContent];
 }
 
@@ -1101,8 +1212,16 @@ static NSString *CEPanelInfoText(void) {
     self.scanButton.frame = CGRectMake(left + buttonWidth + 8.0, bottomY, buttonWidth, 42.0);
     self.hideButton.frame = CGRectMake(left + 2.0 * (buttonWidth + 8.0), bottomY, buttonWidth, 42.0);
     CGFloat infoTop = top + 38.0;
-    self.infoView.frame = CGRectMake(left, infoTop, width, 172.0);
-    CGFloat logTop = infoTop + 180.0;
+    self.infoView.frame = CGRectMake(left, infoTop, width, 196.0);
+    CGFloat logTop;
+    if (gCEIsMessenger) {
+        CGFloat rowY = infoTop + 202.0;
+        self.editSwitchLabel.frame = CGRectMake(left, rowY, width - 64.0, 34.0);
+        self.editSwitch.frame = CGRectMake(bounds.size.width - 12.0 - 51.0, rowY + 2.0, 51.0, 31.0);
+        logTop = rowY + 40.0;
+    } else {
+        logTop = infoTop + 204.0;
+    }
     self.logView.frame = CGRectMake(left, logTop, width, bottomY - logTop - 8.0);
 }
 
@@ -1123,7 +1242,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.4-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.5-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -1149,6 +1268,22 @@ static NSString *CEPanelInfoText(void) {
 - (void)hideBadgeTapped {
     [[CEBadgeHandler sharedHandler] hideBadge];
     [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (void)panelEditSwitchChanged:(UISwitch *)sender {
+    BOOL on = sender.isOn;
+    gCEEditEffective = on;
+    gCEEditEnabled = gCEEnabled && gCEIsMessenger && on;
+    NSString *docsDir = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,
+                                                             NSUserDomainMask, YES) firstObject];
+    if (docsDir) {
+        NSString *path = [docsDir stringByAppendingPathComponent:@"ClownEditPanel.plist"];
+        [@{ @"edit_messenger": @(on) } writeToFile:path atomically:YES];
+    }
+    CEWriteLogLine([NSString stringWithFormat:
+        @"panel: cong tac sua trong app -> %@ (luu vao Documents cua app; bong bong dang hien se gan cu chi khi vao lai cua so)",
+        on ? @"BAT" : @"TAT"]);
+    [self refreshContent];
 }
 
 @end
@@ -1426,6 +1561,7 @@ static void CEInstallBadgeIfNeeded(void) {
         gCEAppVersion = [info[@"CFBundleShortVersionString"] copy];
         gCEAppBuild = [info[@"CFBundleVersion"] copy];
 
+        CELoadSettingsFile();
         BOOL masterEnabled = CEPrefBool(@"enabled", YES);
         NSString *appKey = CEPrefKeyForBundle(bundleID);
         BOOL appEnabled = appKey ? CEPrefBool(appKey, YES) : YES;
@@ -1434,10 +1570,23 @@ static void CEInstallBadgeIfNeeded(void) {
         // phan do chay doc lap, chi khi anh bat cong tac nay thi hai hook
         // UILabel + gan gesture moi lam viec.
         BOOL editSwitchOn = CEPrefBool(@"edit_messenger", NO);
+        // Cong tac trong bang (Documents/ClownEditPanel.plist) ghi de sau
+        // cung — uu tien cao nhat, la kenh chac chan cua rieng module.
+        NSString *ceDocsDir = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,
+                                                                  NSUserDomainMask, YES) firstObject];
+        if (ceDocsDir) {
+            NSDictionary *panelDict = [NSDictionary dictionaryWithContentsOfFile:
+                [ceDocsDir stringByAppendingPathComponent:@"ClownEditPanel.plist"]];
+            id overrideValue = panelDict ? panelDict[@"edit_messenger"] : nil;
+            if ([overrideValue isKindOfClass:[NSNumber class]]) {
+                editSwitchOn = [overrideValue boolValue];
+            }
+        }
         gCEEditEnabled = gCEEnabled && gCEIsMessenger && editSwitchOn;
         gCEMasterOn = masterEnabled;
         gCEAppOn = appEnabled;
         gCEEditSwitchOn = editSwitchOn;
+        gCEEditEffective = editSwitchOn;
 
         // Log lon hon 2MB thi cat ve 0 ngay khi nap, tranh phinh.
         NSDictionary *attributes = [[NSFileManager defaultManager]
@@ -1449,11 +1598,14 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.4 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.5 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
             gCEEnabled ? @"BAT" : @"TAT (cong tac)"]);
+
+        CEWriteLogLine([NSString stringWithFormat:@"nguon cai dat: %@",
+                        gCESettingsSource ? gCESettingsSource : @"?"]);
 
         if (gCEIsMessenger) {
             CEReloadEdits();
@@ -1477,6 +1629,10 @@ static void CEInstallBadgeIfNeeded(void) {
             CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
                                             NULL, CEEditsNotificationCallback,
                                             (__bridge CFStringRef)CEEditsNotification,
+                                            NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+            CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+                                            NULL, CEClearEditsNotificationCallback,
+                                            (__bridge CFStringRef)CEClearEditsNotification,
                                             NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         }
 

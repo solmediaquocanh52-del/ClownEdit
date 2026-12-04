@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.4: Messenger đã hết văng, nhưng log vẫn không về được Cài đặt — mọi kênh ghi ra ngoài từ trong app (cả vùng cài đặt lẫn file) đều bị chặn từ phía app, nên Trạng thái module bên dưới có thể vẫn ghi 'chưa từng nạp'. Từ bản này, trạng thái + log xem NGAY TRONG APP: mở app đích sẽ thấy nút tròn ClownEdit nổi bên phải màn hình, bấm vào là bảng trạng thái + log + nút Dò ngay + Xuất log của chính app đó. Trang Cài đặt này chỉ còn để bật/tắt và dọn dẹp.</string>
+			<string>Bản 1.0.5: module giờ đọc cài đặt THẲNG từ file — trang Cài đặt trên máy rootless ghi file vào thư mục Preferences phía jailbreak (/var/jb/var/mobile/Library/Preferences), còn đọc qua kênh hệ thống từ trong app chỉ thấy thư mục thường trống rỗng nên các bản trước công tắc luôn đọc ra mặc định. Bảng trong app (nút tròn ClownEdit trong từng app) có thêm dòng Nguồn cài đặt để đối chiếu; riêng Messenger còn có công tắc sửa ngay trong bảng, lưu trong chính app và ăn ngay. Trang Trạng thái module phía Cài đặt vẫn mù như cũ (kênh ghi từ trong app bị chặn) — cứ xem bảng trong app.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -124,7 +124,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Cách chính từ 1.0.4: mở app đích, bấm nút tròn ClownEdit trong app, bấm Dò ngay ngay trong bảng đó rồi Xuất log từ đó. Nút Dò ngay bên dưới (phát lệnh cho app đang mở) và Trạng thái module vẫn giữ, nhưng kênh cài đặt có thể bị app chặn nên 'chưa từng nạp' không có nghĩa là module không chạy — bảng trong app mới là nơi xem chính.</string>
+			<string>Cách chính: mở app đích, bấm nút tròn ClownEdit trong app, bấm Dò ngay ngay trong bảng đó rồi Xuất log từ đó. Từ 1.0.5 vòng quét ghi dồn từng 100 dòng vào file trong app nên app có sập giữa chừng thì log vẫn còn tới chỗ sập. Nút Dò ngay bên dưới (phát lệnh cho app đang mở) vẫn giữ.</string>
 			<key>label</key>
 			<string>Dò &amp; trạng thái</string>
 		</dict>
@@ -178,7 +178,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Module sửa Messenger có công tắc riêng, mặc định TẮT để phần dò chạy độc lập. Chỉ bật khi muốn test sửa: mở lại hẳn Messenger, ấn giữ 0.55 giây lên bong bóng chữ để mở bảng sửa. Nếu Messenger lại văng, tắt công tắc này là module sửa nghỉ hẳn (phần dò vẫn chạy).</string>
+			<string>Module sửa Messenger có công tắc riêng, mặc định TẮT để phần dò chạy độc lập. Từ 1.0.5 công tắc này đọc thẳng từ file cài đặt nên có hiệu lực thật; trong Messenger còn một công tắc sửa ngay trong bảng ClownEdit (bấm nút tròn trong app) — ăn ngay, lưu trong app, ưu tiên hơn công tắc ở đây. Ấn giữ 0.55 giây lên bong bóng chữ để mở bảng sửa. Nếu Messenger lại văng, tắt công tắc là module sửa nghỉ hẳn (phần dò vẫn chạy).</string>
 			<key>label</key>
 			<string>Sửa Messenger (thử nghiệm)</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.4 — dò v2 (quét tay bằng nút Dò ngay, không tự quét khi mở app) + bảng trạng thái/log TRONG APP (nút tròn ClownEdit nổi trong từng app, xuất log qua bảng chia sẻ của chính app — kênh kiểu ZUS) + module sửa Messenger thử nghiệm (công tắc riêng mặc định tắt): ấn giữ 0.55 giây lên bong bóng chữ trong Messenger để sửa nội dung hiển thị, khôi phục gốc ngay trong bảng sửa. Bản sửa chỉ lưu trong vùng cài đặt của ClownEdit trên máy này, không gửi đi đâu, người kia vẫn thấy tin gốc. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên selector, độ dài và số đếm. Mã Tin nhắn (iMessage) com.apple.MobileSMS là mã ỨNG VIÊN, chưa kiểm chứng trên máy thật. Sau khi đổi công tắc, mở lại hẳn app đích thì module mới nạp theo trạng thái mới.</string>
+			<string>ClownEdit 1.0.5 — đọc cài đặt thẳng từ file phía jailbreak (sửa gốc rễ vụ công tắc luôn ra mặc định) + kho bản sửa Messenger nằm trong Documents của chính app + công tắc sửa ngay trong bảng Messenger (ăn ngay, ưu tiên cao nhất) + quét ghi dồn từng đợt. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên selector, độ dài và số đếm. Mã Tin nhắn (iMessage) com.apple.MobileSMS là mã ỨNG VIÊN, chưa kiểm chứng trên máy thật. Sau khi đổi công tắc trong Cài đặt, mở lại hẳn app đích thì module mới nạp theo trạng thái mới; công tắc trong bảng Messenger thì ăn ngay không cần mở lại.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.4</string>
+			<string>ClownEdit 1.0.5</string>
 		</dict>
 	</array>
 </dict>
