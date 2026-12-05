@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.15 là vòng dò Facebook thứ ba: vòng trước các lượt dò chạy đủ nhưng vẫn chưa chạm được cây component — bản này nhận diện hosting view theo lớp cha và theo tên, đọc component qua thêm cửa currentComponent và đệ quy vào hosting view nằm trong biến của view cha (đúng kiểu chứa đã thấy ở màn hình bình luận), dùng bản dump bố cục rút gọn riêng cho Facebook để không ngốn hết log, và nâng trần log trong RAM lên 900 dòng. Vẫn chỉ dò, chưa sửa được trên Facebook. Messenger giữ nguyên 1.0.12. Cách giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi xuất log trong bảng ClownEdit của Facebook gửi lại.</string>
+			<string>Bản 1.0.16 là vòng dò Facebook thứ tư: vòng trước đã lộ rõ kiến trúc thật — CKComponentHostingView giữ CKComponentTree và CKComponentGenerator (component gốc nằm trong đó), cell feed giữ CKCollectionComponentDataSourceItem. Bản này cho hàm đọc component đệ quy qua mọi đối tượng họ CK để vào tới component gốc, ghi thêm độ dài của các biến chuỗi trong bản dump, và dump chuyên sâu bốn đối tượng khoá. Vẫn chỉ dò, chưa sửa được trên Facebook. Messenger giữ nguyên 1.0.12. Cách giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi xuất log trong bảng ClownEdit của Facebook gửi lại.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.15 — vòng dò Facebook 3: nhận diện hosting view theo lớp cha/tên, đọc component đệ quy qua biến chứa hosting view, dump bố cục rút gọn, trần log RAM 900 dòng. Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.16 — vòng dò Facebook 4: đệ quy qua CKComponentTree/CKComponentGenerator/DataSourceItem để vào component gốc; dump ghi thêm độ dài chuỗi. Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.15</string>
+			<string>ClownEdit 1.0.16</string>
 		</dict>
 	</array>
 </dict>

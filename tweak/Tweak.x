@@ -1,25 +1,24 @@
-// ClownEdit 1.0.15 — vong do Facebook 3: tim dung cua vao component.
+// ClownEdit 1.0.16 — vong do Facebook 4: vao sau CKComponentTree.
 //
-// Ket qua 1.0.14 tren may anh (log 22:56): cac luot do CHAY va ghi
-// log day du, nhung van 0 cay component o moi noi. Ba nguyen nhan
-// doc duoc tu log: (1) ham tim hosting view chi nhan dien class
-// DUNG TEN "CKComponentHostingView", trong khi ben trong cell la
-// class con/ten khac; (2) ham doc component chi thu property
-// "component" + quet ivar tim gia tri CKComponent — trong khi bang
-// chung o man hinh binh luan cho thay kieu chua dung that la: ivar
-// kieu UIView nhung gia tri la FBCommentStreamHostingView (hosting
-// view nam TRONG ivar cua view cha); (3) dump bo cuc dung ham chung
-// qua dai dong (rieng properties cua UIView la 498 muc) — nuot het
-// ngan sach log RAM 300 dong, phan dau dump cua cell bi day khoi
-// log xuat ra.
+// Ket qua 1.0.15 tren may anh (log 00:05): dump gon lam viec — bo
+// cuc that cua cac lop khoa da lo ro:
+// - CKComponentHostingView KHONG giu component goc truc tiep; no
+//   giu _componentGenerator (CKComponentGenerator) va _tree
+//   (CKComponentTree) — component goc nam trong hai doi tuong nay.
+// - CKCollectionViewCell (cell feed) giu _associatedObject la
+//   CKCollectionComponentDataSourceItem (khoi du lieu cua cell) va
+//   _rootView la CKComponentRootView.
+// - FBCommentStreamHostingView giu _dataModel la
+//   FBCommentStreamRootComponentModel.
+// Ca ba vong do truoc deu dung o cua nay vi ham doc component chua
+// de quy qua lop Tree/Generator/Item.
 //
-// 1.0.15: nhan dien hosting view theo LOP CHA (chua CKComponent-
-// HostingView trong cay thua ke) hoac ten chua "HostingView"; doc
-// component them cua "currentComponent" va DE QUY vao hosting view
-// nam trong ivar; dump bo cuc RIENG cho Facebook — chi ivar dang
-// doi tuong, dung lai truoc cac lop he thong, khong liet ke
-// properties; chi do cell co class chua FB/CK/Component (bo nhieu
-// cell he thong); nang tran log RAM len 900 dong. Messenger nguyen.
+// 1.0.16: ham doc component de quy them vao MOI gia tri ivar co
+// class bat dau bang "CK" (Tree/Generator/Item/RootView deu lot);
+// dump gon ghi them DO DAI khi gia tri ivar la chuoi; dump chuyen
+// sau mot lan moi lop cho 4 doi tuong khoa (CKComponentTree,
+// CKComponentGenerator, CKCollectionComponentDataSourceItem,
+// FBCommentStreamRootComponentModel). Messenger giu nguyen.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -38,7 +37,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.15";
+static NSString * const CETweakVersion = @"1.0.16";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -821,7 +820,13 @@ static id CEComponentFromHost(id host, NSInteger depth) {
         if (CEIsComponentObject(value)) return value;
     }
     for (id value in values) {
-        if ([value isKindOfClass:[UIView class]] && CEIsHostingViewClass([value class])) {
+        // 1.0.16: de quy vao hosting view VA moi doi tuong ho CK
+        // (CKComponentTree / CKComponentGenerator / DataSourceItem /
+        // RootView) — component goc nam sau cac lop nay.
+        BOOL hosting = [value isKindOfClass:[UIView class]] &&
+                       CEIsHostingViewClass([value class]);
+        BOOL ckFamily = [NSStringFromClass([value class]) hasPrefix:@"CK"];
+        if (hosting || ckFamily) {
             id nested = CEComponentFromHost(value, depth + 1);
             if (nested) return nested;
         }
@@ -856,9 +861,17 @@ static void CEFBLeanLayout(id instance, NSString *label, NSMutableArray *lines) 
             id value = nil;
             @try { value = object_getIvar(instance, ivars[i]); } @catch (NSException *e) { value = nil; }
             NSString *valueClass = value ? NSStringFromClass([value class]) : @"(nil)";
+            NSString *lengthNote = @"";
+            if ([value isKindOfClass:[NSString class]]) {
+                lengthNote = [NSString stringWithFormat:@" (chu dai %lu)",
+                    (unsigned long)[(NSString *)value length]];
+            } else if ([value isKindOfClass:[NSAttributedString class]]) {
+                lengthNote = [NSString stringWithFormat:@" (chu-phong dai %lu)",
+                    (unsigned long)[(NSAttributedString *)value length]];
+            }
             [lines addObject:[NSString stringWithFormat:
-                @"do-fb-gon:   %@.%@ : %@ -> %@", NSStringFromClass(cls),
-                ivarName, typeName, valueClass]];
+                @"do-fb-gon:   %@.%@ : %@ -> %@%@", NSStringFromClass(cls),
+                ivarName, typeName, valueClass, lengthNote]];
         }
         if (ivars) free(ivars);
         cls = class_getSuperclass(cls);
@@ -1362,6 +1375,38 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
         }
         CEWriteLogLine([NSString stringWithFormat:@"do-fb: goc %@ — do duoc %lu cay component",
                         NSStringFromClass([rootView class]), (unsigned long)walked]);
+        // 1.0.16: dump chuyen sau (mot lan moi lop) cac doi tuong
+        // khoa tim thay trong ivar cua cac host: cay component, bo
+        // sinh component, khoi du lieu cua cell va model goc binh luan.
+        static NSMutableSet *dumpedSpecialClasses = nil;
+        if (!dumpedSpecialClasses) dumpedSpecialClasses = [[NSMutableSet alloc] init];
+        NSArray *specialNames = @[@"CKComponentTree", @"CKComponentGenerator",
+                                  @"CKCollectionComponentDataSourceItem",
+                                  @"FBCommentStreamRootComponentModel"];
+        for (UIView *host in hosts) {
+            Class hcls = [host class];
+            while (hcls && hcls != [NSObject class]) {
+                unsigned int count = 0;
+                Ivar *ivars = class_copyIvarList(hcls, &count);
+                for (unsigned int i = 0; i < count; i++) {
+                    const char *enc = ivar_getTypeEncoding(ivars[i]);
+                    if (!enc || enc[0] != '@') continue;
+                    id value = nil;
+                    @try { value = object_getIvar(host, ivars[i]); } @catch (NSException *e) { value = nil; }
+                    if (!value) continue;
+                    NSString *vc = NSStringFromClass([value class]);
+                    if ([specialNames containsObject:vc] &&
+                        ![dumpedSpecialClasses containsObject:vc]) {
+                        [dumpedSpecialClasses addObject:vc];
+                        NSMutableArray *ll = [[NSMutableArray alloc] init];
+                        CEFBLeanLayout(value, vc, ll);
+                        CEWriteLogLines(ll);
+                    }
+                }
+                if (ivars) free(ivars);
+                hcls = class_getSuperclass(hcls);
+            }
+        }
     } @catch (NSException *exception) {
         CEWriteLogLine(@"do-fb: loi khi do cay component");
     }
@@ -2102,7 +2147,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.15-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.16-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2570,7 +2615,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.15 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.16 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

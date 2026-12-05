@@ -1,8 +1,27 @@
-# ClownEdit 1.0.15 — Vòng dò Facebook 3: tìm đúng cửa vào component
+# ClownEdit 1.0.16 — Vòng dò Facebook 4: vào sâu CKComponentTree
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.16 thay đổi gì so với 1.0.15
+
+Kết quả 1.0.15 trên máy (log 00:05): dump gọn làm việc — bố cục
+thật của các lớp khoá lộ rõ: CKComponentHostingView KHÔNG giữ
+component gốc trực tiếp, nó giữ _componentGenerator
+(CKComponentGenerator) và _tree (CKComponentTree); CKCollectionView-
+Cell giữ _associatedObject là CKCollectionComponentDataSourceItem
+và _rootView là CKComponentRootView; FBCommentStreamHostingView
+giữ _dataModel là FBCommentStreamRootComponentModel. Cả ba vòng dò
+trước đều dừng ở cửa này vì hàm đọc component chưa đệ quy qua lớp
+Tree/Generator/Item.
+
+1.0.16: hàm đọc component đệ quy thêm vào mọi giá trị ivar có
+class bắt đầu bằng "CK"; dump gọn ghi thêm độ dài khi giá trị ivar
+là chuỗi; dump chuyên sâu một lần mỗi lớp cho 4 đối tượng khoá
+(CKComponentTree, CKComponentGenerator,
+CKCollectionComponentDataSourceItem,
+FBCommentStreamRootComponentModel). Messenger giữ nguyên.
 
 ## 1.0.15 thay đổi gì so với 1.0.14
 
