@@ -1,8 +1,25 @@
-# ClownEdit 1.0.17 — Vòng dò Facebook 5: đồ thị dữ liệu
+# ClownEdit 1.0.18 — Vòng dò Facebook 6: lớp vẽ (layer)
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.18 thay đổi gì so với 1.0.17
+
+Kết quả 1.0.17 trên máy (log 01:56): đồ thị dữ liệu từ
+DataSourceItem chỉ có 2 nút — item giữ đúng một ivar _item là
+CKCoalescedSpecComponent, và component không giữ chuỗi nào. Toàn
+bộ đồ thị đối tượng ObjC với tới được từ cell feed KHÔNG chứa chữ:
+dữ liệu spec nằm ở phía C++ (ivar không phải đối tượng ObjC) nên
+các vòng dò theo ivar không nhìn thấy được.
+
+Bề mặt cuối cùng chưa dò: lớp vẽ. Sau khi component dựng xong,
+chữ được vẽ vào cây layer bên trong CKComponentRootView của cell
+(CATextLayer giữ chuỗi qua property "string" — đọc/ghi được).
+1.0.18 đi dọc cây layer của root view (tìm qua ivar _rootView
+hoặc quét subview theo tên class), ghi mọi layer có chuỗi kèm độ
+dài. Nếu chữ nằm ở đây thì có đường sửa thật: gán lại chuỗi mới
+cho layer ở lần cell dựng hình. Messenger giữ nguyên.
 
 ## 1.0.17 thay đổi gì so với 1.0.16
 

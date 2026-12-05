@@ -1,21 +1,19 @@
-// ClownEdit 1.0.17 — vong do Facebook 5: di doc DO THI DU LIEU.
+// ClownEdit 1.0.18 — vong do Facebook 6: lop VE (layer) cua root view.
 //
-// Ket qua 1.0.16 tren may anh (log 00:21): DA vao duoc cay
-// component that — feed: CKCollectionInternalComponent nhanh
-// CKCoalescedSpecComponent; binh luan: cay 26 nut qua
-// CKComponentTree._rootComponent. NHUNG khong mot chuoi ky tu nao
-// nam trong ivar cua component: kien truc "spec" cua FB chi chua
-// khung bo cuc trong component, CHU THAT nam o lop du lieu phia
-// sau (spec/model GraphQL — FBMem*) ma cac vong do truoc chua di
-// vao. Log cung thay: an giu tren chu FB mo FBRichTextSelection-
-// ViewController + menu sua chu he thong.
+// Ket qua 1.0.17 tren may anh (log 01:56): do thi du lieu tu
+// DataSourceItem chi co 2 nut — item giu dung mot ivar _item la
+// CKCoalescedSpecComponent, va component khong giu chuoi nao. Toan
+// bo do thi doi tuong ObjC voi toi duoc tu cell feed KHONG chua
+// chu: du lieu spec nam o phia C++ (ivar khong phai doi tuong
+// ObjC), cac vong do theo ivar khong nhin thay duoc.
 //
-// 1.0.17: them vong do DO THI DU LIEU — tu DataSourceItem cua cell
-// feed, model goc binh luan va component goc binh luan, di theo MOI
-// ivar dang doi tuong (khong chi component), ghi moi chuoi ky tu
-// tim thay kem duong di class/ivar. Bo qua cac lop nhieu (Logger/
-// Analytics/WeakContainer/view/layer). Toi da 600 nut/goc.
-// Messenger giu nguyen 1.0.12.
+// Be mat cuoi cung chua do: LOP VE. Sau khi component dung xong,
+// chu duoc ve vao cay layer ben trong CKComponentRootView cua cell
+// (CATextLayer giu chuoi qua property "string" — doc/ghi duoc).
+// 1.0.18 di doc cay layer cua root view (tim qua ivar _rootView
+// hoac quet subview theo ten class), ghi moi layer co chuoi kem DO
+// DAI. Neu chu nam o day thi co duong sua that: gan lai chuoi moi
+// cho layer o lan cell dung hinh. Messenger giu nguyen 1.0.12.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -34,7 +32,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.17";
+static NSString * const CETweakVersion = @"1.0.18";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -104,6 +102,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 - (void)applyEditsDelayed:(UIView *)cell;
 - (void)editPillTapped;
 - (void)walkFacebookRootView:(UIView *)rootView;
+- (void)walkFacebookLayers:(UIView *)cell;
 @end
 
 @interface CEEditGestureHandler : NSObject
@@ -856,6 +855,70 @@ static void CEWalkObjectGraph(id obj, NSInteger depth, NSMutableArray *lines,
     }
 }
 
+// ---------------------------------------------------------------------------
+// DO LOP VE (1.0.18): di doc cay layer ben trong CKComponentRootView
+// cua cell — ghi class cua tung layer va DO DAI cua property string
+// neu layer co (CATextLayer). Tim root view qua ivar _rootView hoac
+// quet subview theo ten class CKComponentRootView.
+// ---------------------------------------------------------------------------
+static void CEWalkLayerTree(CALayer *layer, NSInteger depth, NSMutableArray *lines,
+                            NSUInteger *nodeCount, NSUInteger *textCount) {
+    if (!layer || depth > 20 || *nodeCount > 300) return;
+    (*nodeCount)++;
+    NSString *note = @"";
+    @try {
+        if ([layer respondsToSelector:@selector(string)]) {
+            id str = [layer performSelector:@selector(string)];
+            if ([str isKindOfClass:[NSString class]]) {
+                note = [NSString stringWithFormat:@" [string: chu dai %lu]",
+                    (unsigned long)[(NSString *)str length]];
+                (*textCount)++;
+            } else if ([str isKindOfClass:[NSAttributedString class]]) {
+                note = [NSString stringWithFormat:@" [string: chu-phong dai %lu]",
+                    (unsigned long)[(NSAttributedString *)str length]];
+                (*textCount)++;
+            }
+        }
+    } @catch (NSException *e) { note = @""; }
+    NSMutableString *indent = [[NSMutableString alloc] init];
+    for (NSInteger i = 0; i < depth; i++) [indent appendString:@"  "];
+    [lines addObject:[NSString stringWithFormat:@"%@%@%@",
+                      indent, NSStringFromClass([layer class]), note]];
+    for (CALayer *sub in [layer sublayers]) {
+        CEWalkLayerTree(sub, depth + 1, lines, nodeCount, textCount);
+    }
+}
+
+static UIView *CEFindRootViewInCell(UIView *cell) {
+    if (!cell) return nil;
+    // Cua 1: ivar _rootView (CKCollectionViewCell).
+    Class cls = [cell class];
+    while (cls && cls != [NSObject class]) {
+        Ivar iv = class_getInstanceVariable(cls, "_rootView");
+        if (iv) {
+            id value = nil;
+            @try { value = object_getIvar(cell, iv); } @catch (NSException *e) { value = nil; }
+            if ([value isKindOfClass:[UIView class]]) return (UIView *)value;
+            break;
+        }
+        cls = class_getSuperclass(cls);
+    }
+    // Cua 2: quet subview sau toi 4 tang tim CKComponentRootView.
+    NSMutableArray *queue = [NSMutableArray arrayWithObject:cell];
+    NSMutableArray *depths = [NSMutableArray arrayWithObject:@0];
+    while ([queue count] > 0) {
+        UIView *v = [queue firstObject]; [queue removeObjectAtIndex:0];
+        NSInteger d = [[depths firstObject] integerValue]; [depths removeObjectAtIndex:0];
+        if ([NSStringFromClass([v class]) isEqualToString:@"CKComponentRootView"]) return v;
+        if (d >= 4) continue;
+        for (UIView *sub in [v subviews]) {
+            [queue addObject:sub];
+            [depths addObject:@(d + 1)];
+        }
+    }
+    return nil;
+}
+
 static BOOL CEIsHostingViewClass(Class cls) {
     Class c = cls;
     while (c) {
@@ -988,6 +1051,11 @@ static void CEProbeFacebookCellIfNeeded(UIView *cell) {
     [[CEProbeHelper sharedHandler] performSelector:@selector(walkFacebookRootView:)
                                         withObject:cell
                                         afterDelay:0.6];
+    // 1.0.18: do them cay LAYER cua root view o +1.4s (component
+    // dung hinh xong moi co layer chu).
+    [[CEProbeHelper sharedHandler] performSelector:@selector(walkFacebookLayers:)
+                                        withObject:cell
+                                        afterDelay:1.4];
 }
 
 // Thu thap cac UITableView trong mot cay view (dump menu an giu, 1.0.7).
@@ -1409,6 +1477,33 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
 // Ap kho ban sua len cell sau 0.35s (1.0.9): chay khi cell bong bong
 // vao cua so — bo sung cho hook UILabel (neu MDSLabel ghi de setText
 // thi hook UILabel khong bat duoc, nhip nay van ap duoc).
+- (void)walkFacebookLayers:(UIView *)cell {
+    if (!cell || !cell.window) return;
+    NSString *cellClass = NSStringFromClass([cell class]);
+    static NSMutableDictionary *layerWalkCounts = nil;
+    if (!layerWalkCounts) layerWalkCounts = [[NSMutableDictionary alloc] init];
+    __block NSUInteger seen = 0;
+    @synchronized (layerWalkCounts) {
+        seen = [layerWalkCounts[cellClass] unsignedLongValue];
+        if (seen >= 2) return;
+        layerWalkCounts[cellClass] = @(seen + 1);
+    }
+    UIView *rootView = CEFindRootViewInCell(cell);
+    if (!rootView) {
+        CEWriteLogLine([NSString stringWithFormat:
+            @"do-layer: cell %@ — khong tim thay CKComponentRootView", cellClass]);
+        return;
+    }
+    NSMutableArray *lines = [[NSMutableArray alloc] init];
+    NSUInteger nodes = 0, texts = 0;
+    CEWalkLayerTree(rootView.layer, 0, lines, &nodes, &texts);
+    CEWriteLogLine([NSString stringWithFormat:
+        @"do-layer: cell %@ (lan %lu/2) — root view %lu layer, %lu layer co chuoi",
+        cellClass, (unsigned long)(seen + 1),
+        (unsigned long)nodes, (unsigned long)texts]);
+    CEWriteLogLines(lines);
+}
+
 - (void)walkFacebookRootView:(UIView *)rootView {
     if (!rootView) return;
     // 1.0.14: ghi dong bat dau TRUOC moi cong thoat — het hop den.
@@ -2286,7 +2381,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.17-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.18-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2754,7 +2849,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.17 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.18 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

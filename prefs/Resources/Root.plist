@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.17 là vòng dò Facebook thứ năm: vòng trước đã vào được cây component thật nhưng không có chữ nào trong component — chữ nằm ở lớp dữ liệu phía sau (spec/model GraphQL). Bản này đi dọc toàn bộ đồ thị dữ liệu từ khối dữ liệu của cell, model gốc bình luận và component gốc, ghi lại mọi chuỗi ký tự tìm thấy kèm đường đi, để xác định chính xác đối tượng nào giữ chữ của bài viết/bình luận. Vẫn chỉ dò, chưa sửa được trên Facebook. Messenger giữ nguyên 1.0.12. Cách giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi xuất log trong bảng ClownEdit của Facebook gửi lại.</string>
+			<string>Bản 1.0.18 là vòng dò Facebook thứ sáu: đồ thị dữ liệu ObjC từ cell feed chỉ có 2 nút và không chứa chữ (dữ liệu spec nằm phía C++), nên bản này dò bề mặt cuối cùng — cây layer bên trong CKComponentRootView của cell, nơi chữ được vẽ ra (CATextLayer giữ chuỗi qua property string, đọc/ghi được). Nếu chữ nằm ở đây sẽ có đường sửa thật ở các bản sau. Vẫn chỉ dò, chưa sửa được trên Facebook. Messenger giữ nguyên 1.0.12. Cách giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi xuất log trong bảng ClownEdit của Facebook gửi lại.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.17 — vòng dò Facebook 5: đi dọc đồ thị dữ liệu phía sau component để tìm đối tượng giữ chữ thật. Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.18 — vòng dò Facebook 6: đi dọc cây layer trong CKComponentRootView tìm CATextLayer giữ chuỗi chữ. Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.17</string>
+			<string>ClownEdit 1.0.18</string>
 		</dict>
 	</array>
 </dict>
