@@ -1,8 +1,30 @@
-# ClownEdit 1.0.14 — Vòng dò Facebook 2: component nằm trong cell
+# ClownEdit 1.0.15 — Vòng dò Facebook 3: tìm đúng cửa vào component
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.15 thay đổi gì so với 1.0.14
+
+Kết quả 1.0.14 trên máy (log 22:56): các lượt dò chạy và ghi log
+đầy đủ nhưng vẫn 0 cây component ở mọi nơi. Ba nguyên nhân đọc được
+từ log: (1) hàm tìm hosting view chỉ nhận diện class đúng tên
+CKComponentHostingView, trong khi bên trong cell là class con/tên
+khác; (2) hàm đọc component chỉ thử property "component" + quét
+ivar tìm giá trị CKComponent — trong khi bằng chứng ở màn hình bình
+luận cho thấy kiểu chứa thật là ivar kiểu UIView nhưng giá trị là
+FBCommentStreamHostingView (hosting view nằm trong ivar của view
+cha); (3) dump bố cục dùng hàm chung quá dài dòng (riêng properties
+của UIView là 498 mục) nuốt hết ngân sách log RAM 300 dòng, phần
+đầu dump của cell bị đẩy khỏi log xuất ra.
+
+1.0.15: nhận diện hosting view theo lớp cha (chứa
+CKComponentHostingView trong cây thừa kế) hoặc tên chứa
+"HostingView"; đọc component thêm cửa "currentComponent" và đệ quy
+vào hosting view nằm trong ivar; dump bố cục riêng cho Facebook —
+chỉ ivar dạng đối tượng, dừng trước các lớp hệ thống, không liệt kê
+properties; chỉ dò cell có class chứa FB/CK/Component (bỏ nhiễu cell
+hệ thống); nâng trần log RAM lên 900 dòng. Messenger giữ nguyên.
 
 ## 1.0.14 thay đổi gì so với 1.0.13
 

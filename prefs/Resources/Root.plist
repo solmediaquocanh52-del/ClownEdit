@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.14 là vòng dò Facebook thứ hai: vòng đầu (1.0.13) cho thấy cell của Facebook CHÍNH LÀ nơi chứa component (FBComponentHostingCollectionViewCell, CKCollectionViewCell) chứ không có view con riêng, nên bản này đọc component gốc ngay trên cell và contentView của nó, đồng thời ghi lại bố cục biến của từng lớp cell để tìm đúng nơi giữ chữ của bài viết/bình luận. Vẫn chỉ dò, chưa sửa được trên Facebook. Messenger giữ nguyên 1.0.12. Cách giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi xuất log trong bảng ClownEdit của Facebook gửi lại.</string>
+			<string>Bản 1.0.15 là vòng dò Facebook thứ ba: vòng trước các lượt dò chạy đủ nhưng vẫn chưa chạm được cây component — bản này nhận diện hosting view theo lớp cha và theo tên, đọc component qua thêm cửa currentComponent và đệ quy vào hosting view nằm trong biến của view cha (đúng kiểu chứa đã thấy ở màn hình bình luận), dùng bản dump bố cục rút gọn riêng cho Facebook để không ngốn hết log, và nâng trần log trong RAM lên 900 dòng. Vẫn chỉ dò, chưa sửa được trên Facebook. Messenger giữ nguyên 1.0.12. Cách giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi xuất log trong bảng ClownEdit của Facebook gửi lại.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.14 — vòng dò Facebook 2: đọc component gốc ngay trên cell (nơi chứa thật theo kết quả 1.0.13) và dump bố cục biến của cell để tìm nơi giữ chữ. Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.15 — vòng dò Facebook 3: nhận diện hosting view theo lớp cha/tên, đọc component đệ quy qua biến chứa hosting view, dump bố cục rút gọn, trần log RAM 900 dòng. Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.14</string>
+			<string>ClownEdit 1.0.15</string>
 		</dict>
 	</array>
 </dict>
