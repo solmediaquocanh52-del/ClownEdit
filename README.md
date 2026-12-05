@@ -1,8 +1,27 @@
-# ClownEdit 1.0.18 — Vòng dò Facebook 6: lớp vẽ (layer)
+# ClownEdit 1.0.19 — Messenger: bong bóng co giãn theo chữ sửa
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.19 thay đổi gì so với 1.0.18
+
+Lỗi anh báo 2026-12-06 02:03 (log Messenger 01:58–02:00): sửa được
+nhưng viết dài thì "không hiện đúng" — module chỉ gán chữ mới vào
+nhãn, còn khung của nhãn, của MSGMessageBodyView và chiều cao cell
+vẫn là kích thước Messenger đã tính cho chữ gốc ngắn; chữ dài bị
+ép vào khung nhỏ nên bị cắt/xếp sai. Ví dụ của anh: tin gốc 2 từ,
+sửa thành mấy chục từ thì ô tin nhắn phải tự co giãn như tin bình
+thường.
+
+1.0.19 thêm CEFitBubbleLabelToText: sau mỗi lần gán chữ (khi lưu
+trong bảng sửa và khi áp lại lúc cuộn), đo lại kích thước chữ bằng
+font của nhãn, co giãn body view + nhãn theo đúng phần đệm
+Messenger đã đặt, neo phải với tin gửi đi, và giãn chiều cao các
+khung chứa tới cell. Khôi phục chữ gốc thì đo lại theo chữ gốc nên
+bong bóng tự co về. Kèm theo nguyên vòng dò layer của Facebook từ
+1.0.18 (bản đó build xong nhưng chưa giao, gộp vào đây để anh chỉ
+cài một lần).
 
 ## 1.0.18 thay đổi gì so với 1.0.17
 

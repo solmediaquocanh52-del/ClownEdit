@@ -1,19 +1,20 @@
-// ClownEdit 1.0.18 — vong do Facebook 6: lop VE (layer) cua root view.
+// ClownEdit 1.0.19 — Messenger: bong bong CO GIAN theo chu sua.
 //
-// Ket qua 1.0.17 tren may anh (log 01:56): do thi du lieu tu
-// DataSourceItem chi co 2 nut — item giu dung mot ivar _item la
-// CKCoalescedSpecComponent, va component khong giu chuoi nao. Toan
-// bo do thi doi tuong ObjC voi toi duoc tu cell feed KHONG chua
-// chu: du lieu spec nam o phia C++ (ivar khong phai doi tuong
-// ObjC), cac vong do theo ivar khong nhin thay duoc.
+// Loi anh bao 2026-12-06 02:03 (log Messenger 01:58-02:00): sua
+// duoc nhung neu viet dai thi "khong hien dung" — vi module chi gan
+// chu moi vao nhan, con khung cua nhan, cua MSGMessageBodyView va
+// chieu cao cell van la kich thuoc Messenger da tinh cho chu GOC
+// ngan; chu dai bi ep vao khung nho nen bi cat/xep sai. Vi du cua
+// anh: tin goc 2 tu, sua thanh may chuc tu thi o tin nhan phai tu
+// co gian ra nhu tin binh thuong.
 //
-// Be mat cuoi cung chua do: LOP VE. Sau khi component dung xong,
-// chu duoc ve vao cay layer ben trong CKComponentRootView cua cell
-// (CATextLayer giu chuoi qua property "string" — doc/ghi duoc).
-// 1.0.18 di doc cay layer cua root view (tim qua ivar _rootView
-// hoac quet subview theo ten class), ghi moi layer co chuoi kem DO
-// DAI. Neu chu nam o day thi co duong sua that: gan lai chuoi moi
-// cho layer o lan cell dung hinh. Messenger giu nguyen 1.0.12.
+// 1.0.19 them CEFitBubbleLabelToText: sau moi lan gan chu (ca khi
+// luu trong bang sua lan khi ap lai luc cuon), do lai kich thuoc
+// chu bang font cua nhan, co gian body view + nhan theo dung phan
+// dem Messenger da dat, neo phai voi tin gui di, va gian chieu cao
+// cac khung chua toi cell. Khoi phuc chu goc thi do lai theo chu
+// goc nen bong bong tu co ve. Kem theo (tu 1.0.18 chua giao): vong
+// do lop ve (layer) cua Facebook. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -32,7 +33,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.18";
+static NSString * const CETweakVersion = @"1.0.19";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1260,6 +1261,78 @@ static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *present
 // (1.0.10: da bo CEHandleEditMenuTap + swizzle didSelect — xem tieu de
 // file. Diem vao sua nay la nut noi editPillTapped trong CEProbeHelper.)
 
+// ---------------------------------------------------------------------------
+// CO GIAN BONG BONG (1.0.19): sau khi thay chu, do lai kich thuoc chu
+// va co gian MSGMessageBodyView + nhan theo, giu nguyen phan dem
+// (padding) ma Messenger da dat. Thieu buoc nay, chu sua dai bi ep
+// vao khung cua chu goc ngan nen hien sai (loi anh bao 2026-12-06).
+// ---------------------------------------------------------------------------
+static void CEFitBubbleLabelToText(UILabel *label) {
+    if (!label) return;
+    NSString *text = label.text;
+    if (!text) return;
+    UIView *body = label.superview;
+    while (body && ![NSStringFromClass([body class]) isEqualToString:@"MSGMessageBodyView"]) {
+        body = body.superview;
+    }
+    if (!body) body = label.superview;
+    if (!body) return;
+    UIView *cell = body;
+    while (cell && ![cell isKindOfClass:[UICollectionViewCell class]] &&
+           ![cell isKindOfClass:[UITableViewCell class]]) {
+        cell = cell.superview;
+    }
+    CGFloat cellWidth = cell ? cell.bounds.size.width
+                             : [UIScreen mainScreen].bounds.size.width;
+    CGFloat paddingX = MAX(body.frame.size.width - label.frame.size.width, 0.0);
+    CGFloat paddingY = MAX(body.frame.size.height - label.frame.size.height, 0.0);
+    CGFloat maxTextWidth = cellWidth * 0.70 - paddingX;
+    if (maxTextWidth < 60.0) maxTextWidth = 60.0;
+    UIFont *font = label.font ?: [UIFont systemFontOfSize:17.0];
+    CGSize fit = [text boundingRectWithSize:CGSizeMake(maxTextWidth, CGFLOAT_MAX)
+                    options:NSStringDrawingUsesLineFragmentOrigin
+                    attributes:@{NSFontAttributeName: font} context:nil].size;
+    CGFloat newTextW = MIN(ceil(fit.width), maxTextWidth);
+    CGFloat newTextH = ceil(fit.height);
+    CGRect bodyOld = body.frame;
+    CGFloat newBodyW = newTextW + paddingX;
+    CGFloat newBodyH = newTextH + paddingY;
+    CGFloat dW = newBodyW - bodyOld.size.width;
+    CGFloat dH = newBodyH - bodyOld.size.height;
+    if (fabs(dW) < 1.0 && fabs(dH) < 1.0) return;
+    BOOL anchorRight = NO;
+    if (cell) {
+        CGRect bodyInCell = [body convertRect:body.bounds toView:cell];
+        CGFloat rightGap = cellWidth - (bodyInCell.origin.x + bodyInCell.size.width);
+        anchorRight = rightGap < bodyInCell.origin.x;
+    }
+    CGRect labelFrame = label.frame;
+    labelFrame.size = CGSizeMake(newTextW, newTextH);
+    label.frame = labelFrame;
+    CGRect bodyFrame = bodyOld;
+    bodyFrame.size = CGSizeMake(newBodyW, newBodyH);
+    if (anchorRight) bodyFrame.origin.x = bodyOld.origin.x + bodyOld.size.width - newBodyW;
+    body.frame = bodyFrame;
+    if (cell && fabs(dH) > 0.5) {
+        UIView *ancestor = body.superview;
+        while (ancestor) {
+            CGRect f = ancestor.frame;
+            f.size.height += dH;
+            ancestor.frame = f;
+            if (ancestor == cell) break;
+            ancestor = ancestor.superview;
+        }
+    }
+    static NSUInteger fitLogCount = 0;
+    if (fitLogCount < 20) {
+        fitLogCount++;
+        CEWriteLogLine([NSString stringWithFormat:
+            @"co-gian: bong bong %.0fx%.0f -> %.0fx%.0f (chu dai %lu)",
+            (double)bodyOld.size.width, (double)bodyOld.size.height,
+            (double)newBodyW, (double)newBodyH, (unsigned long)[text length]]);
+    }
+}
+
 // Ap mot ban sua trong kho len mot nhan (neu chu dang hien la khoa).
 // Tra YES neu da thay. Dung lai dung logic cua hook UILabel.
 static BOOL CEApplyStoredEditToLabel(UILabel *label) {
@@ -1282,6 +1355,7 @@ static BOOL CEApplyStoredEditToLabel(UILabel *label) {
         label.text = replacement;
     }
     CESetApplying(NO);
+    CEFitBubbleLabelToText(label);
     return YES;
 }
 
@@ -2094,6 +2168,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
         CESetApplying(YES);
         label.text = applyText;
         CESetApplying(NO);
+        CEFitBubbleLabelToText(label);
     }
     CEWriteLogLine([NSString stringWithFormat:@"edit: luu Messenger dai %lu -> %lu, tong %lu ban sua",
                     (unsigned long)[original length], (unsigned long)[applyText length],
@@ -2381,7 +2456,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.18-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.19-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2849,7 +2924,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.18 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.19 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
