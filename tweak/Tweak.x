@@ -73,6 +73,7 @@ static id CEIvarValue(id object, const char *ivarName);
 static UILabel *CEFindBubbleLabel(UIView *view);
 static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *presenter,
                                        NSString *source);
+@class CEEditorViewController;
 static CEEditorViewController *CEBuildEditorForBubbleLabel(UILabel *label, NSString *source);
 static void CEInstallEditPillIfNeeded(UIViewController *overlay);
 static UIWindow *CEKeyWindow(void);
