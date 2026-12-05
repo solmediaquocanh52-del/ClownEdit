@@ -1,23 +1,22 @@
-// ClownEdit 1.0.10 — SUA VANG khi an giu: bo chem menu, vao bang nut noi.
+// ClownEdit 1.0.11 — nut noi bi nuot cham: dua nut len tang cua so.
 //
-// 1.0.9 tren may anh: module chay (cong tac dung het), NHUNG an giu
-// trong doan chat la VANG Messenger. Ba thu 1.0.9 them vao dung duong
-// an giu deu bi nghi: (a) moc heightForRowAtIndexPath tren MSGContext-
-// Menu — neu lop khong cai san method nay thi viec moc co the lam
-// UITableView goi vao %orig khong ton tai; (b) tra numberOfRows +1
-// trong khi code noi bo cua Messenger co the lap theo so do tren mang
-// _menuItems chi co 4 phan tu; (c) swizzle didSelect tren lop delegate
-// + dump bo cuc MSGMessageRow o dump overlay.
+// Ket qua 1.0.10 tren may anh (log 19:45): HET VANG — phien chay tiep
+// hon 1 phut sau lan an giu, nghi pham cua 1.0.9 da cat dung. Nut noi
+// HIEN that trong overlay (dong nut-sua + cay view dem duoc UIButton
+// cua minh). NHUNG cham vao nut khong chay gi ca: khong mot dong
+// editPillTapped nao du handler ghi log o moi nhanh — cham khong bao
+// gio toi duoc nut. Nghi pham: overlay co san _tapGestureRecognizer
+// gan tren view cua no (dump 1.0.8), recognizer kieu tap mac dinh
+// cancelsTouchesInView=YES se huy day cham cua view con khi no nhan
+// dien — nut nam TRONG cay view cua overlay nen bi nuot.
 //
-// 1.0.10 cat ca ba: bo han hook MSGContextMenu, bo swizzle, bo dump
-// messageRow. Diem vao sua doi thanh NUT NOI "Sua hien thi" chi hien
-// khi overlay an giu dang mo (gan vao view cua overlay, tu bien mat
-// khi overlay dong) — khong dong vao bat ky co che nao cua Messenger.
-// Cham nut: doc nhan bong bong tu _messageContentView/_messageRowCell
-// cua overlay (duong doc da chung minh), dung bang sua, cho overlay
-// dong xong 0.35s roi trinh bay bang sua tu controller tren cung.
-// Phan con lai (bang sua, kho ban sua, ap sua tre theo cell, cac vong
-// do) giu nguyen. Log KHONG chua noi dung tin nhan.
+// 1.0.11 chi doi CHO DAT NUT: nut khong con la view con cua overlay
+// ma la view con truc tiep cua CUA SO chua overlay (overlay.view.
+// window), them sau cung nen nam tren, nhung thuoc nhanh cay khac —
+// recognizer cua overlay khong quan sat duoc cham vao nut. Vi tri giu
+// nguyen (giua, sat day man hinh). Nut tu go khi overlay dong, khi
+// bang sua mo, va duoc giu bang bien toan cuc thay cho viewWithTag.
+// Moi co che con lai giu nguyen 1.0.10. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -36,7 +35,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.10";
+static NSString * const CETweakVersion = @"1.0.11";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -76,7 +75,9 @@ static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *present
 @class CEEditorViewController;
 static CEEditorViewController *CEBuildEditorForBubbleLabel(UILabel *label, NSString *source);
 static void CEInstallEditPillIfNeeded(UIViewController *overlay);
+static void CERemoveEditPill(void);
 static UIWindow *CEKeyWindow(void);
+static UIWindow *CEPickBadgeWindow(void);
 static BOOL CEApplyStoredEditToLabel(UILabel *label);
 static void CEApplyEditsInBodyViews(UIView *view, BOOL inBody, NSUInteger *applied);
 static UIWindow *CEKeyWindow(void);
@@ -167,6 +168,7 @@ static NSMutableDictionary *gCEDeepWalkLateCounts = nil;  // lop cell -> so cell
 static BOOL gCEDeepWalkMarkCandidates = NO;  // bat: danh dau nhan font >= 15 (1.0.8)
 // Trang thai module sua (1.0.9, don gian hoa o 1.0.10)
 static __weak UIViewController *gCECurrentOverlay = nil;  // overlay an giu dang mo
+static UIButton *gCEEditPill = nil;  // nut noi Sua hien thi (1.0.11: nam o tang cua so)
 static NSMutableArray *gCELogBuffer = nil;   // log RAM — kenh chac chan, bang trong app doc thang
 static BOOL gCEMasterOn = NO;                // gia tri cong tac DOC DUOC luc nap (cho bang bao lai)
 static BOOL gCEAppOn = NO;
@@ -939,12 +941,28 @@ static void CEApplyEditsInBodyViews(UIView *view, BOOL inBody, NSUInteger *appli
     }
 }
 
-// Gan nut noi "Sua hien thi" vao view cua overlay an giu (1.0.10).
-// Nut la UIButton cua rieng minh, nam tren cung cua overlay, chi ton
-// tai khi overlay mo — khong dong vao menu/gesture cua Messenger.
+// Go nut noi (1.0.11).
+static void CERemoveEditPill(void) {
+    if (gCEEditPill) {
+        [gCEEditPill removeFromSuperview];
+        gCEEditPill = nil;
+    }
+}
+
+// Gan nut noi "Sua hien thi" (1.0.11): dat o TANG CUA SO chua overlay
+// (khong con nam trong cay view cua overlay nhu 1.0.10 — recognizer
+// cham dong overlay o do nuot mat cham vao nut). Nut la view con truc
+// tiep cua cua so, them sau cung nen ve tren, dung doc lap voi cay
+// view cua overlay. Chi ton tai khi overlay dang mo.
 static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
     if (!gCEEditEnabled || !overlay || !overlay.view) return;
-    if ([overlay.view viewWithTag:771202]) return;
+    if (gCEEditPill && gCEEditPill.superview) return;
+    UIWindow *window = overlay.view.window;
+    if (!window) window = CEPickBadgeWindow();
+    if (!window) {
+        CEWriteLogLine(@"nut-sua: khong tim thay cua so de dat nut");
+        return;
+    }
     UIButton *pill = [UIButton buttonWithType:UIButtonTypeCustom];
     pill.tag = 771202;
     pill.backgroundColor = [UIColor systemBlueColor];
@@ -958,16 +976,22 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
     pill.titleLabel.font = [UIFont boldSystemFontOfSize:16.0];
     [pill addTarget:[CEProbeHelper sharedHandler] action:@selector(editPillTapped)
         forControlEvents:UIControlEventTouchUpInside];
-    pill.translatesAutoresizingMaskIntoConstraints = NO;
-    [overlay.view addSubview:pill];
-    UILayoutGuide *safe = overlay.view.safeAreaLayoutGuide;
-    [NSLayoutConstraint activateConstraints:@[
-        [pill.centerXAnchor constraintEqualToAnchor:overlay.view.centerXAnchor],
-        [pill.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-14.0],
-        [pill.widthAnchor constraintEqualToConstant:190.0],
-        [pill.heightAnchor constraintEqualToConstant:46.0],
-    ]];
-    CEWriteLogLine(@"nut-sua: da hien nut 'Sua hien thi' noi trong overlay");
+    CGFloat pillWidth = 190.0;
+    CGFloat pillHeight = 46.0;
+    CGRect bounds = window.bounds;
+    CGFloat safeBottom = 0.0;
+    if (@available(iOS 11.0, *)) safeBottom = window.safeAreaInsets.bottom;
+    pill.frame = CGRectMake((bounds.size.width - pillWidth) / 2.0,
+                            bounds.size.height - safeBottom - 14.0 - pillHeight,
+                            pillWidth, pillHeight);
+    pill.autoresizingMask = UIViewAutoresizingFlexibleTopMargin |
+                            UIViewAutoresizingFlexibleLeftMargin |
+                            UIViewAutoresizingFlexibleRightMargin;
+    [window addSubview:pill];
+    gCEEditPill = pill;
+    CEWriteLogLine([NSString stringWithFormat:
+        @"nut-sua: da hien nut 'Sua hien thi' o tang cua so %@",
+        NSStringFromClass([window class])]);
 }
 
 @implementation CEProbeHelper
@@ -1138,8 +1162,7 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
         NSStringFromClass([label class]), (unsigned long)[label.text length]]);
     CEEditorViewController *editor = CEBuildEditorForBubbleLabel(label, @"nut noi");
     if (!editor) return;
-    UIView *pill = [overlay.view viewWithTag:771202];
-    if (pill) [pill removeFromSuperview];
+    CERemoveEditPill();
     CEWriteLogLine(@"nut-sua: cho overlay dong roi mo bang sua");
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
@@ -1828,7 +1851,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.10-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.11-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2037,8 +2060,7 @@ static void CEInstallBadgeIfNeeded(void) {
     @try {
         if (gCEIsMessenger && gCECurrentOverlay &&
             gCECurrentOverlay == (UIViewController *)self) {
-            UIView *pill = [((UIViewController *)self).view viewWithTag:771202];
-            if (pill) [pill removeFromSuperview];
+            CERemoveEditPill();
             gCECurrentOverlay = nil;
         }
     } @catch (NSException *exception) {
@@ -2281,7 +2303,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.10 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.11 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

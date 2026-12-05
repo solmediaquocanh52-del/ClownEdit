@@ -1,8 +1,28 @@
-# ClownEdit 1.0.10 — Sửa văng ấn giữ: nút nổi thay chêm menu
+# ClownEdit 1.0.11 — Nút nổi lên tầng cửa sổ
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.11 thay đổi gì so với 1.0.10
+
+Test 1.0.10 trên máy (log 19:45): **hết văng** — phiên chạy tiếp hơn
+một phút sau lần ấn giữ, cả ba nghi phạm của 1.0.9 đã cắt đúng. Nút
+nổi **hiện thật** trong overlay (dòng nut-sua + cây view đếm được
+UIButton của mình). Nhưng **chạm vào nút không chạy gì**: không một
+dòng editPillTapped nào dù handler ghi log ở mọi nhánh — cái chạm
+không bao giờ tới được nút. Nguyên nhân: overlay có sẵn
+_tapGestureRecognizer gắn trên view của nó (dump 1.0.8); recognizer
+kiểu tap mặc định cancelsTouchesInView=YES sẽ huỷ dãy chạm của view
+con khi nó nhận diện, mà nút 1.0.10 nằm trong cây view của overlay
+nên bị nuốt.
+
+1.0.11 chỉ đổi chỗ đặt nút: nút là view con trực tiếp của **cửa sổ
+chứa overlay** (overlay.view.window), thêm sau cùng nên vẫn nằm trên,
+nhưng thuộc nhánh cây khác — recognizer của overlay không quan sát
+được chạm vào nút. Vị trí giữ nguyên (giữa, sát đáy màn hình). Nút
+được giữ bằng biến toàn cục và tự gỡ khi overlay đóng / bảng sửa mở.
+Mọi cơ chế còn lại giữ nguyên 1.0.10.
 
 ## 1.0.10 thay đổi gì so với 1.0.9
 

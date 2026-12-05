@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.10 sửa vụ VĂNG khi ấn giữ của 1.0.9: cả ba thứ 1.0.9 thêm vào đúng đường ấn giữ đều bị cắt — hook chêm hàng vào menu của MSGContextMenu, swizzle hàm chọn hàng trên delegate, và dump thêm ở overlay — vì một trong số chúng làm Messenger văng ngay khi menu mở. Điểm vào sửa đổi thành NÚT NỔI Sửa hiển thị: chỉ xuất hiện khi menu ấn giữ đang mở (gắn vào chính overlay, tự biến mất khi overlay đóng), không đụng vào bất kỳ cơ chế nào của Messenger. Chạm nút sẽ đọc đúng tin nhắn bị ấn giữ, mở bảng sửa quen thuộc; lưu xong bong bóng đổi và các cell tự áp bản sửa khi cuộn tới. Các app khác giữ nguyên.</string>
+			<string>Bản 1.0.11 sửa lỗi nút nổi không ăn chạm của 1.0.10: bản 1.0.10 đã hết văng khi ấn giữ và nút Sửa hiển thị hiện đúng trong overlay, nhưng chạm vào nút không chạy — lớp gesture đóng overlay của Messenger nuốt mất cái chạm vì nút nằm trong cây view của overlay. Bản này đưa nút lên tầng cửa sổ (nằm ngoài cây view của overlay, vẫn ngay trên màn hình khi menu mở) nên chạm tới thẳng nút. Chạm nút sẽ đọc đúng tin nhắn bị ấn giữ và mở bảng sửa; lưu xong bong bóng đổi chữ, cuộn đi cuộn lại vẫn giữ, khôi phục gốc trong cùng bảng sửa. Các app khác giữ nguyên.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.10 — sửa vang khi ấn giữ của 1.0.9: bỏ chêm hàng menu + swizzle + dump phụ, điểm vào sửa là nút nổi Sửa hiển thị chỉ hiện khi overlay ấn giữ mở, đọc tin nhắn từ overlay và mở bảng sửa sau khi overlay đóng. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.11 — nút nổi Sửa hiển thị chuyển lên tầng cửa sổ để không bị gesture của overlay nuốt chạm (1.0.10: hết văng, nút hiện nhưng chạm không ăn). Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.10</string>
+			<string>ClownEdit 1.0.11</string>
 		</dict>
 	</array>
 </dict>
