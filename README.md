@@ -1,8 +1,25 @@
-# ClownEdit 1.0.13 — Vòng dò Facebook: cây component
+# ClownEdit 1.0.14 — Vòng dò Facebook 2: component nằm trong cell
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.14 thay đổi gì so với 1.0.13
+
+Kết quả 1.0.13 trên máy (log 22:43): module chạy trong Facebook
+588.1.0 nhưng cả 6 lượt dò đều "0 hosting view" — vòng dò tìm view
+con CKComponentHostingView trong cell, trong khi kiến trúc thật là
+CELL CHÍNH LÀ nơi chứa component (FBComponentHostingCollectionView-
+Cell, CKCollectionViewCell). Màn hình bình luận thì có
+CKComponentHostingView thật (cây view của FBCommentStreamView-
+Controller) nhưng lượt dò ở đó không chạy ra dòng nào.
+
+1.0.14: đọc component gốc ngay trên cell và contentView của nó
+trước khi tìm view con; giới hạn dò theo từng lớp cell (3 lần/lớp,
+tổng 12); dump bố cục ivar của từng lớp host một lần để thấy
+component/model nằm ở ivar nào; walkFacebookRootView ghi dòng "bắt
+đầu dò" trước mọi cổng thoát sớm — hết hộp đen. Vẫn chỉ ghi tên
+class + độ dài chuỗi.
 
 ## 1.0.13 thay đổi gì so với 1.0.12
 
