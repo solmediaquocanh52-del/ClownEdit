@@ -1,22 +1,19 @@
-// ClownEdit 1.0.11 — nut noi bi nuot cham: dua nut len tang cua so.
+// ClownEdit 1.0.12 — sua loi "chi sua duoc 1 cai": cong firstTime.
 //
-// Ket qua 1.0.10 tren may anh (log 19:45): HET VANG — phien chay tiep
-// hon 1 phut sau lan an giu, nghi pham cua 1.0.9 da cat dung. Nut noi
-// HIEN that trong overlay (dong nut-sua + cay view dem duoc UIButton
-// cua minh). NHUNG cham vao nut khong chay gi ca: khong mot dong
-// editPillTapped nao du handler ghi log o moi nhanh — cham khong bao
-// gio toi duoc nut. Nghi pham: overlay co san _tapGestureRecognizer
-// gan tren view cua no (dump 1.0.8), recognizer kieu tap mac dinh
-// cancelsTouchesInView=YES se huy day cham cua view con khi no nhan
-// dien — nut nam TRONG cay view cua overlay nen bi nuot.
+// Ket qua 1.0.11 tren may anh (log 21:05): LAN DAU TIEN SUA DUOC THAT
+// — an giu -> nut noi o tang cua so LSAppWindow -> cham nut -> tim
+// thay MDSLabel dai 12 trong overlay -> bang sua mo (CEEditorView-
+// Controller) -> kho co 1 ban sua. Nhung sau do an giu lai khong hien
+// nut nua, dung nhu anh bao "sua dc 1 cai xong an no ko len nua".
+// Nguyen nhan nam ngay trong hook UIViewController: viec bat overlay
+// + gan nut bi dat SAU cong firstTime (moi lop VC chi xu ly o lan
+// xuat hien dau tien trong phien) — lan an giu thu hai tro di hook tra
+// ve som, khong gan nut, khong cap nhat overlay.
 //
-// 1.0.11 chi doi CHO DAT NUT: nut khong con la view con cua overlay
-// ma la view con truc tiep cua CUA SO chua overlay (overlay.view.
-// window), them sau cung nen nam tren, nhung thuoc nhanh cay khac —
-// recognizer cua overlay khong quan sat duoc cham vao nut. Vi tri giu
-// nguyen (giua, sat day man hinh). Nut tu go khi overlay dong, khi
-// bang sua mo, va duoc giu bang bien toan cuc thay cho viewWithTag.
-// Moi co che con lai giu nguyen 1.0.10. Log KHONG chua noi dung.
+// 1.0.12: dua viec bat overlay + gan nut ra truoc cong firstTime —
+// chay MOI lan overlay xuat hien. Phan dump chan doan van giu
+// firstTime cho log gon. Moi co che con lai giu nguyen 1.0.11.
+// Log KHONG chua noi dung tin nhan.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -35,7 +32,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.11";
+static NSString * const CETweakVersion = @"1.0.12";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1853,7 +1850,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.11-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.12-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2023,16 +2020,21 @@ static void CEInstallBadgeIfNeeded(void) {
             firstTime = YES;
         }
         [gCELock unlock];
-        if (!firstTime) return;
-        CEWriteLogLine([NSString stringWithFormat:@"VC hien: %@", className]);
+        // Overlay an giu: xu ly MOI lan xuat hien (1.0.12) — ban
+        // 1.0.11 dat viec nay sau cong firstTime nen chi lan an giu
+        // dau tien trong phien moi co nut sua.
         if (gCEIsMessenger &&
             [className isEqualToString:@"MSGMessageLongPressOverlayViewController"]) {
             gCECurrentOverlay = controller;
             CEInstallEditPillIfNeeded(controller);
-            [[CEProbeHelper sharedHandler] performSelector:@selector(dumpOverlayNow:)
-                                                withObject:controller
-                                                afterDelay:0.4];
+            if (firstTime) {
+                [[CEProbeHelper sharedHandler] performSelector:@selector(dumpOverlayNow:)
+                                                    withObject:controller
+                                                    afterDelay:0.4];
+            }
         }
+        if (!firstTime) return;
+        CEWriteLogLine([NSString stringWithFormat:@"VC hien: %@", className]);
         if (CEVCNameIsInteresting(className)) {
             UIView *rootView = controller.view;
             if (rootView) {
@@ -2305,7 +2307,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.11 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.12 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

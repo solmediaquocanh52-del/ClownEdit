@@ -1,8 +1,23 @@
-# ClownEdit 1.0.11 — Nút nổi lên tầng cửa sổ
+# ClownEdit 1.0.12 — Sửa lỗi chỉ sửa được một tin
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.12 thay đổi gì so với 1.0.11
+
+Test 1.0.11 trên máy (log 21:05): **lần đầu tiên sửa được thật** —
+ấn giữ → nút nổi ở tầng cửa sổ LSAppWindow → chạm nút → tìm thấy
+MDSLabel dài 12 trong overlay → bảng sửa mở → kho có 1 bản sửa.
+Nhưng sau đó ấn giữ lại không hiện nút nữa ("sửa dc 1 cái xong ấn nó
+ko lên nữa"). Nguyên nhân nằm ngay trong hook UIViewController: việc
+bắt overlay + gắn nút bị đặt sau cổng firstTime (mỗi lớp VC chỉ xử lý
+ở lần xuất hiện đầu tiên trong phiên) — từ lần ấn giữ thứ hai, hook
+trả về sớm nên không gắn nút, không cập nhật overlay.
+
+1.0.12 đưa việc bắt overlay + gắn nút ra trước cổng firstTime (chạy
+mọi lần overlay xuất hiện); phần dump chẩn đoán vẫn giữ firstTime
+cho log gọn. Mọi cơ chế còn lại giữ nguyên 1.0.11.
 
 ## 1.0.11 thay đổi gì so với 1.0.10
 

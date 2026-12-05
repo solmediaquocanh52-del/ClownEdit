@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.11 sửa lỗi nút nổi không ăn chạm của 1.0.10: bản 1.0.10 đã hết văng khi ấn giữ và nút Sửa hiển thị hiện đúng trong overlay, nhưng chạm vào nút không chạy — lớp gesture đóng overlay của Messenger nuốt mất cái chạm vì nút nằm trong cây view của overlay. Bản này đưa nút lên tầng cửa sổ (nằm ngoài cây view của overlay, vẫn ngay trên màn hình khi menu mở) nên chạm tới thẳng nút. Chạm nút sẽ đọc đúng tin nhắn bị ấn giữ và mở bảng sửa; lưu xong bong bóng đổi chữ, cuộn đi cuộn lại vẫn giữ, khôi phục gốc trong cùng bảng sửa. Các app khác giữ nguyên.</string>
+			<string>Bản 1.0.12 sửa lỗi chỉ sửa được một tin của 1.0.11: bản 1.0.11 đã sửa được thật (ấn giữ → nút nổi → bảng sửa → lưu), nhưng việc gắn nút bị đặt sau cổng chỉ-chạy-lần-đầu của hook màn hình nên từ lần ấn giữ thứ hai trong cùng phiên là nút không hiện nữa. Bản này cho gắn nút ở MỌI lần menu ấn giữ mở. Cách dùng không đổi: ấn giữ tin nhắn → chạm nút Sửa hiển thị nổi ở cuối màn hình → sửa → Lưu; khôi phục gốc trong cùng bảng sửa. Các app khác giữ nguyên.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.11 — nút nổi Sửa hiển thị chuyển lên tầng cửa sổ để không bị gesture của overlay nuốt chạm (1.0.10: hết văng, nút hiện nhưng chạm không ăn). Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.12 — sửa lỗi nút sửa chỉ hiện ở lần ấn giữ đầu tiên trong phiên (cổng firstTime trong hook màn hình); từ 1.0.12 nút hiện ở mọi lần ấn giữ. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.11</string>
+			<string>ClownEdit 1.0.12</string>
 		</dict>
 	</array>
 </dict>
