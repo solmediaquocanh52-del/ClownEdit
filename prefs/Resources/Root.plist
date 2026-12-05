@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.7 là bản DÒ RIÊNG TRONG ĐOẠN CHAT của Messenger: bản 1.0.6 đã chứng minh nút tròn hiện tốt trong Messenger và công tắc đọc đúng, nhưng ấn giữ trong đoạn chat chỉ mở menu gốc của Messenger — bong bóng là cell LightSpeed, chữ không nằm ở nhãn thường như giả định ban đầu. Bản này đi sâu vào ruột cell bong bóng để tìm bề mặt chữ thật, ghi lại cử chỉ ấn giữ có nổ không và dump cấu trúc menu ấn giữ gốc để bản sau chêm mục Sửa hiển thị vào đúng chỗ. Các app khác và cơ chế cũ giữ nguyên.</string>
+			<string>Bản 1.0.8 dò nốt hai dữ kiện cuối trong đoạn chat Messenger: bản 1.0.7 đã dump được menu ấn giữ gốc (dataSource MSGContextMenu, 4 mục — chêm thêm hàng Sửa hiển thị là khả thi), nhưng chữ bong bóng chưa lộ vì cell lúc mới hiện còn rỗng (nội dung dựng sau), và cử chỉ riêng không nổ lần nào vì Messenger có lớp gesture riêng nuốt ấn giữ. Bản này dò lại cell trễ 0,6 giây sau khi hiện (đánh dấu bề mặt chữ cỡ ≥15 là ứng viên bong bóng), dump tên biến/thuộc tính của overlay và của menu để tìm chỗ giữ tin nhắn bị ấn giữ, và dò sâu bản xem trước trong overlay. Các app khác và cơ chế cũ giữ nguyên.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.7 — bản dò trong đoạn chat Messenger (đi sâu ruột cell bong bóng tìm bề mặt chữ, dump menu ấn giữ gốc) trên nền 1.0.6: nút tròn tự gắn lại + đọc cài đặt thẳng từ file + kho bản sửa trong app. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên selector, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.8 — bản dò sâu overlay Messenger (dò cell trễ tìm bề mặt chữ bong bóng, dump tên biến của overlay/menu tìm chỗ giữ tin nhắn bị ấn giữ) trên nền 1.0.7: menu ấn giữ gốc đã dump được, cử chỉ riêng xác nhận bị lớp gesture của Messenger nuốt. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.7</string>
+			<string>ClownEdit 1.0.8</string>
 		</dict>
 	</array>
 </dict>

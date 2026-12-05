@@ -1,8 +1,37 @@
-# ClownEdit 1.0.7 — Dò riêng trong đoạn chat Messenger
+# ClownEdit 1.0.8 — Dò sâu overlay Messenger
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.8 thay đổi gì so với 1.0.7
+
+Test 1.0.7 trên máy (log bảng xuất 2026-12-05 18:54): ba kết luận dứt
+khoát. **(1) Dump menu gốc thành công trọn vẹn** — menu ấn giữ là
+UITableView thường, dataSource MSGContextMenu, mục 0 có 3 hàng + mục 1
+có 1 hàng, ô MSGContextMenuTableViewCell (reuse context_menu_cell),
+độ dài tiêu đề 7/8/12/4 → chêm thêm hàng "Sửa hiển thị" qua dataSource
+là khả thi. **(2) Chữ bong bóng vẫn chưa lộ vì dò quá sớm** —
+MSGMessageRowCell lúc mới vào cửa sổ còn rỗng (cao 0, 1 nút), nội dung
+LightSpeed dựng sau; các bề mặt chữ bắt được (MDSLabel font 12–13, dài
+5/6/17) chỉ là nhãn giờ + dải "tin nhắn mới". **(3) Cử chỉ riêng không
+nổ một lần nào** (0 dòng chẩn đoán) — lớp MSGScrollGestureView phủ lên
+danh sách nuốt hết ấn giữ cho menu gốc; đường cử chỉ riêng chết hẳn ở
+Messenger, module sửa phải đi qua menu gốc.
+
+1.0.8 dò nốt hai dữ kiện còn thiếu trước khi viết module sửa thật:
+
+- **Dump bố cục lớp của overlay + menu**: khi menu ấn giữ hiện, ghi
+  tên ivar + kiểu + properties của MSGMessageLongPressOverlayView-
+  Controller và của MSGContextMenu (kèm lớp của giá trị hiện tại đối
+  với ivar object) — tìm chỗ nào giữ tin nhắn bị ấn giữ. Chỉ tên/kiểu,
+  không đọc giá trị chữ.
+- **Dò cell trễ 0,6 giây**: mỗi cell trong danh sách tin nhắn được dò
+  lại sau 0,6 giây kể từ khi vào cửa sổ (nội dung đã dựng xong); bề
+  mặt chữ font ≥ 15 được đánh dấu `** UNG VIEN BONG BONG`.
+- **Dò bản xem trước trong overlay**: đi sâu vào UIScrollView thuần
+  của overlay (nơi đặt bản xem trước của tin nhắn bị ấn giữ) với cùng
+  cờ đánh dấu ứng viên.
 
 ## 1.0.7 thay đổi gì so với 1.0.6
 
