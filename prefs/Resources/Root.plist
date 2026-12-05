@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.16 là vòng dò Facebook thứ tư: vòng trước đã lộ rõ kiến trúc thật — CKComponentHostingView giữ CKComponentTree và CKComponentGenerator (component gốc nằm trong đó), cell feed giữ CKCollectionComponentDataSourceItem. Bản này cho hàm đọc component đệ quy qua mọi đối tượng họ CK để vào tới component gốc, ghi thêm độ dài của các biến chuỗi trong bản dump, và dump chuyên sâu bốn đối tượng khoá. Vẫn chỉ dò, chưa sửa được trên Facebook. Messenger giữ nguyên 1.0.12. Cách giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi xuất log trong bảng ClownEdit của Facebook gửi lại.</string>
+			<string>Bản 1.0.17 là vòng dò Facebook thứ năm: vòng trước đã vào được cây component thật nhưng không có chữ nào trong component — chữ nằm ở lớp dữ liệu phía sau (spec/model GraphQL). Bản này đi dọc toàn bộ đồ thị dữ liệu từ khối dữ liệu của cell, model gốc bình luận và component gốc, ghi lại mọi chuỗi ký tự tìm thấy kèm đường đi, để xác định chính xác đối tượng nào giữ chữ của bài viết/bình luận. Vẫn chỉ dò, chưa sửa được trên Facebook. Messenger giữ nguyên 1.0.12. Cách giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi xuất log trong bảng ClownEdit của Facebook gửi lại.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.16 — vòng dò Facebook 4: đệ quy qua CKComponentTree/CKComponentGenerator/DataSourceItem để vào component gốc; dump ghi thêm độ dài chuỗi. Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.17 — vòng dò Facebook 5: đi dọc đồ thị dữ liệu phía sau component để tìm đối tượng giữ chữ thật. Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.16</string>
+			<string>ClownEdit 1.0.17</string>
 		</dict>
 	</array>
 </dict>

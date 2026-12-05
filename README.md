@@ -1,8 +1,27 @@
-# ClownEdit 1.0.16 — Vòng dò Facebook 4: vào sâu CKComponentTree
+# ClownEdit 1.0.17 — Vòng dò Facebook 5: đồ thị dữ liệu
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.17 thay đổi gì so với 1.0.16
+
+Kết quả 1.0.16 trên máy (log 00:21): đã vào được cây component
+thật — feed: CKCollectionInternalComponent với các nhánh
+CKCoalescedSpecComponent; bình luận: cây 26 nút qua
+CKComponentTree._rootComponent. Nhưng không một chuỗi ký tự nào
+nằm trong ivar của component: kiến trúc "spec" của FB chỉ chứa
+khung bố cục trong component, chữ thật nằm ở lớp dữ liệu phía sau
+(spec/model GraphQL — FBMem*) mà các vòng dò trước chưa đi vào. Log
+cũng thấy ấn giữ trên chữ FB mở FBRichTextSelectionViewController
++ menu sửa chữ hệ thống.
+
+1.0.17 thêm vòng dò ĐỒ THỊ DỮ LIỆU: từ DataSourceItem của cell
+feed, model gốc bình luận và component gốc bình luận, đi theo mọi
+ivar dạng đối tượng (không chỉ component), ghi mọi chuỗi ký tự tìm
+thấy kèm đường đi class/ivar. Bỏ qua các lớp nhiễu (Logger/
+Analytics/WeakContainer/view/layer). Tối đa 600 nút/gốc. Messenger
+giữ nguyên.
 
 ## 1.0.16 thay đổi gì so với 1.0.15
 

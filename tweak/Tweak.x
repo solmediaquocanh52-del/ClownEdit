@@ -1,24 +1,21 @@
-// ClownEdit 1.0.16 — vong do Facebook 4: vao sau CKComponentTree.
+// ClownEdit 1.0.17 — vong do Facebook 5: di doc DO THI DU LIEU.
 //
-// Ket qua 1.0.15 tren may anh (log 00:05): dump gon lam viec — bo
-// cuc that cua cac lop khoa da lo ro:
-// - CKComponentHostingView KHONG giu component goc truc tiep; no
-//   giu _componentGenerator (CKComponentGenerator) va _tree
-//   (CKComponentTree) — component goc nam trong hai doi tuong nay.
-// - CKCollectionViewCell (cell feed) giu _associatedObject la
-//   CKCollectionComponentDataSourceItem (khoi du lieu cua cell) va
-//   _rootView la CKComponentRootView.
-// - FBCommentStreamHostingView giu _dataModel la
-//   FBCommentStreamRootComponentModel.
-// Ca ba vong do truoc deu dung o cua nay vi ham doc component chua
-// de quy qua lop Tree/Generator/Item.
+// Ket qua 1.0.16 tren may anh (log 00:21): DA vao duoc cay
+// component that — feed: CKCollectionInternalComponent nhanh
+// CKCoalescedSpecComponent; binh luan: cay 26 nut qua
+// CKComponentTree._rootComponent. NHUNG khong mot chuoi ky tu nao
+// nam trong ivar cua component: kien truc "spec" cua FB chi chua
+// khung bo cuc trong component, CHU THAT nam o lop du lieu phia
+// sau (spec/model GraphQL — FBMem*) ma cac vong do truoc chua di
+// vao. Log cung thay: an giu tren chu FB mo FBRichTextSelection-
+// ViewController + menu sua chu he thong.
 //
-// 1.0.16: ham doc component de quy them vao MOI gia tri ivar co
-// class bat dau bang "CK" (Tree/Generator/Item/RootView deu lot);
-// dump gon ghi them DO DAI khi gia tri ivar la chuoi; dump chuyen
-// sau mot lan moi lop cho 4 doi tuong khoa (CKComponentTree,
-// CKComponentGenerator, CKCollectionComponentDataSourceItem,
-// FBCommentStreamRootComponentModel). Messenger giu nguyen.
+// 1.0.17: them vong do DO THI DU LIEU — tu DataSourceItem cua cell
+// feed, model goc binh luan va component goc binh luan, di theo MOI
+// ivar dang doi tuong (khong chi component), ghi moi chuoi ky tu
+// tim thay kem duong di class/ivar. Bo qua cac lop nhieu (Logger/
+// Analytics/WeakContainer/view/layer). Toi da 600 nut/goc.
+// Messenger giu nguyen 1.0.12.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -37,7 +34,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.16";
+static NSString * const CETweakVersion = @"1.0.17";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -772,6 +769,93 @@ static void CEWalkComponentTree(id comp, NSInteger depth, NSMutableArray *lines,
     }
 }
 
+// ---------------------------------------------------------------------------
+// DO THI DU LIEU (1.0.17): di theo moi ivar dang doi tuong tu mot
+// goc cho truoc, ghi class cua tung nut va moi ivar chuoi ky tu no
+// giu (chi DO DAI) — tim noi chu that cua bai viet/binh luan nam
+// trong lop du lieu phia sau component.
+// ---------------------------------------------------------------------------
+static BOOL CEGraphShouldSkip(Class cls) {
+    NSString *name = NSStringFromClass(cls);
+    if (!name) return YES;
+    if ([name hasPrefix:@"UI"] || [name hasPrefix:@"CA"]) return YES;
+    NSArray *fragments = @[@"Logger", @"Analytics", @"dispatch",
+                           @"WeakObjectContainer", @"PLog", @"Queue"];
+    for (NSString *f in fragments) {
+        if ([name rangeOfString:f].location != NSNotFound) return YES;
+    }
+    return NO;
+}
+
+static void CEWalkObjectGraph(id obj, NSInteger depth, NSMutableArray *lines,
+                              NSUInteger *nodeCount, NSMutableSet *visited,
+                              NSUInteger *stringCount) {
+    if (!obj || depth > 14 || *nodeCount > 600) return;
+    NSValue *key = [NSValue valueWithPointer:(__bridge const void *)obj];
+    if ([visited containsObject:key]) return;
+    [visited addObject:key];
+    (*nodeCount)++;
+    NSMutableArray *findings = [[NSMutableArray alloc] init];
+    NSMutableArray *children = [[NSMutableArray alloc] init];
+    Class cls = [obj class];
+    while (cls && cls != [NSObject class]) {
+        unsigned int count = 0;
+        Ivar *ivars = class_copyIvarList(cls, &count);
+        for (unsigned int i = 0; i < count; i++) {
+            const char *enc = ivar_getTypeEncoding(ivars[i]);
+            if (!enc || enc[0] != '@') continue;
+            id value = nil;
+            @try { value = object_getIvar(obj, ivars[i]); } @catch (NSException *e) { value = nil; }
+            if (!value) continue;
+            const char *rawName = ivar_getName(ivars[i]);
+            NSString *ivarName = rawName ? [NSString stringWithUTF8String:rawName] : @"?";
+            if ([value isKindOfClass:[NSString class]]) {
+                [findings addObject:[NSString stringWithFormat:@"%@=chu(%lu)", ivarName,
+                    (unsigned long)[(NSString *)value length]]];
+                (*stringCount)++;
+            } else if ([value isKindOfClass:[NSAttributedString class]]) {
+                [findings addObject:[NSString stringWithFormat:@"%@=chu-phong(%lu)", ivarName,
+                    (unsigned long)[(NSAttributedString *)value length]]];
+                (*stringCount)++;
+            } else if ([value isKindOfClass:[NSArray class]] ||
+                       [value isKindOfClass:[NSSet class]]) {
+                for (id el in (NSArray *)value) {
+                    if ([el isKindOfClass:[NSString class]]) {
+                        [findings addObject:[NSString stringWithFormat:@"%@[]=chu(%lu)", ivarName,
+                            (unsigned long)[(NSString *)el length]]];
+                        (*stringCount)++;
+                    } else if (!CEGraphShouldSkip([el class])) {
+                        [children addObject:el];
+                    }
+                }
+            } else if ([value isKindOfClass:[NSDictionary class]]) {
+                for (id el in [(NSDictionary *)value allValues]) {
+                    if ([el isKindOfClass:[NSString class]]) {
+                        [findings addObject:[NSString stringWithFormat:@"%@{}=chu(%lu)", ivarName,
+                            (unsigned long)[(NSString *)el length]]];
+                        (*stringCount)++;
+                    } else if (!CEGraphShouldSkip([el class])) {
+                        [children addObject:el];
+                    }
+                }
+            } else if (!CEGraphShouldSkip([value class])) {
+                [children addObject:value];
+            }
+        }
+        if (ivars) free(ivars);
+        cls = class_getSuperclass(cls);
+    }
+    NSMutableString *indent = [[NSMutableString alloc] init];
+    for (NSInteger i = 0; i < depth; i++) [indent appendString:@"  "];
+    NSString *suffix = [findings count] ?
+        [NSString stringWithFormat:@" [%@]", [findings componentsJoinedByString:@", "]] : @"";
+    [lines addObject:[NSString stringWithFormat:@"%@%@%@", indent,
+                      NSStringFromClass([obj class]), suffix]];
+    for (id child in children) {
+        CEWalkObjectGraph(child, depth + 1, lines, nodeCount, visited, stringCount);
+    }
+}
+
 static BOOL CEIsHostingViewClass(Class cls) {
     Class c = cls;
     while (c) {
@@ -1375,6 +1459,46 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
         }
         CEWriteLogLine([NSString stringWithFormat:@"do-fb: goc %@ — do duoc %lu cay component",
                         NSStringFromClass([rootView class]), (unsigned long)walked]);
+        // 1.0.17: do DO THI DU LIEU (mot lan moi loai goc): component
+        // goc cua hosting view va khoi du lieu cua cell.
+        static BOOL graphedRootComponent = NO;
+        static BOOL graphedItem = NO;
+        for (UIView *host in hosts) {
+            if (!graphedRootComponent &&
+                [NSStringFromClass([host class]) isEqualToString:@"CKComponentHostingView"]) {
+                id root = CEHostingRootComponent(host);
+                if (root) {
+                    graphedRootComponent = YES;
+                    NSMutableArray *gl = [[NSMutableArray alloc] init];
+                    NSUInteger gn = 0, gs = 0;
+                    NSMutableSet *gv = [[NSMutableSet alloc] init];
+                    CEWalkObjectGraph(root, 0, gl, &gn, gv, &gs);
+                    CEWriteLogLine([NSString stringWithFormat:
+                        @"do-do-thi: goc component %@ — %lu nut, %lu chuoi",
+                        NSStringFromClass([root class]),
+                        (unsigned long)gn, (unsigned long)gs]);
+                    CEWriteLogLines(gl);
+                }
+            }
+            if (!graphedItem &&
+                ([host isKindOfClass:[UICollectionViewCell class]] ||
+                 [host isKindOfClass:[UITableViewCell class]])) {
+                id item = nil;
+                @try { item = [host valueForKey:@"associatedObject"]; } @catch (NSException *e) { item = nil; }
+                if (item) {
+                    graphedItem = YES;
+                    NSMutableArray *gl = [[NSMutableArray alloc] init];
+                    NSUInteger gn = 0, gs = 0;
+                    NSMutableSet *gv = [[NSMutableSet alloc] init];
+                    CEWalkObjectGraph(item, 0, gl, &gn, gv, &gs);
+                    CEWriteLogLine([NSString stringWithFormat:
+                        @"do-do-thi: goc item %@ — %lu nut, %lu chuoi",
+                        NSStringFromClass([item class]),
+                        (unsigned long)gn, (unsigned long)gs]);
+                    CEWriteLogLines(gl);
+                }
+            }
+        }
         // 1.0.16: dump chuyen sau (mot lan moi lop) cac doi tuong
         // khoa tim thay trong ivar cua cac host: cay component, bo
         // sinh component, khoi du lieu cua cell va model goc binh luan.
@@ -1401,6 +1525,21 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
                         NSMutableArray *ll = [[NSMutableArray alloc] init];
                         CEFBLeanLayout(value, vc, ll);
                         CEWriteLogLines(ll);
+                        // 1.0.17: model goc binh luan -> do do thi du
+                        // lieu tu no (mot lan duy nhat).
+                        static BOOL graphedModel = NO;
+                        if (!graphedModel &&
+                            [vc isEqualToString:@"FBCommentStreamRootComponentModel"]) {
+                            graphedModel = YES;
+                            NSMutableArray *gl = [[NSMutableArray alloc] init];
+                            NSUInteger gn = 0, gs = 0;
+                            NSMutableSet *gv = [[NSMutableSet alloc] init];
+                            CEWalkObjectGraph(value, 0, gl, &gn, gv, &gs);
+                            CEWriteLogLine([NSString stringWithFormat:
+                                @"do-do-thi: goc model %@ — %lu nut, %lu chuoi",
+                                vc, (unsigned long)gn, (unsigned long)gs]);
+                            CEWriteLogLines(gl);
+                        }
                     }
                 }
                 if (ivars) free(ivars);
@@ -2147,7 +2286,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.16-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.17-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2615,7 +2754,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.16 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.17 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
