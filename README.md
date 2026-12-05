@@ -1,8 +1,24 @@
-# ClownEdit 1.0.12 — Sửa lỗi chỉ sửa được một tin
+# ClownEdit 1.0.13 — Vòng dò Facebook: cây component
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.13 thay đổi gì so với 1.0.12
+
+Messenger đã chốt ở 1.0.12 (sửa được, nút hiện mọi lần ấn giữ, lưu
+và khôi phục chạy). 1.0.13 mở mặt trận Facebook bằng một vòng DÒ
+(chưa sửa): Facebook vẽ chữ bằng ComponentKit — chữ của bài viết và
+bình luận nằm trong cây component bên trong CKComponentHostingView
+chứ không nằm trong UILabel. Khi một cell của Facebook vào cửa sổ
+(tối đa 6 gốc mỗi phiên, trễ 0.6s cho component dựng xong), bản này
+đi dọc cây component của từng hosting view: ghi class của từng
+component và ĐỘ DÀI của mọi ivar dạng chuỗi ký tự nó giữ (không ghi
+nội dung) — tìm "hộp chứa chữ" của bài viết. Màn hình bình luận
+(class chứa "Comment") xuất hiện lần đầu cũng được dò tương tự.
+Cách dùng để dò có kết quả: mở Facebook, cuộn feed qua vài bài có
+chữ, mở một mục bình luận, ấn giữ một bình luận, rồi xuất log trong
+bảng ClownEdit của Facebook.
 
 ## 1.0.12 thay đổi gì so với 1.0.11
 

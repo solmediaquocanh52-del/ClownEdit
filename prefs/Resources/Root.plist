@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.12 sửa lỗi chỉ sửa được một tin của 1.0.11: bản 1.0.11 đã sửa được thật (ấn giữ → nút nổi → bảng sửa → lưu), nhưng việc gắn nút bị đặt sau cổng chỉ-chạy-lần-đầu của hook màn hình nên từ lần ấn giữ thứ hai trong cùng phiên là nút không hiện nữa. Bản này cho gắn nút ở MỌI lần menu ấn giữ mở. Cách dùng không đổi: ấn giữ tin nhắn → chạm nút Sửa hiển thị nổi ở cuối màn hình → sửa → Lưu; khôi phục gốc trong cùng bảng sửa. Các app khác giữ nguyên.</string>
+			<string>Bản 1.0.13 mở vòng dò Facebook đầu tiên: Facebook vẽ chữ bằng ComponentKit nên bản này chưa sửa được gì trên Facebook — nó đi dọc cây component trong từng ô bài viết/bình luận và ghi lại class nào đang giữ đoạn chữ (chỉ ghi độ dài, không ghi nội dung) để tìm đúng chỗ can thiệp cho bản sửa thật tiếp theo. Messenger giữ nguyên như 1.0.12 (đã sửa được, nút hiện mọi lần ấn giữ). Muốn giúp vòng dò: mở Facebook, cuộn feed qua vài bài có chữ, mở một mục bình luận, rồi mở bảng ClownEdit trong Facebook và xuất log gửi lại.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.12 — sửa lỗi nút sửa chỉ hiện ở lần ấn giữ đầu tiên trong phiên (cổng firstTime trong hook màn hình); từ 1.0.12 nút hiện ở mọi lần ấn giữ. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.13 — vòng dò Facebook: đi dọc cây component của CKComponentHostingView tìm nơi giữ chữ của bài viết/bình luận (chỉ ghi độ dài). Messenger giữ nguyên 1.0.12. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.12</string>
+			<string>ClownEdit 1.0.13</string>
 		</dict>
 	</array>
 </dict>

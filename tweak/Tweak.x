@@ -1,19 +1,15 @@
-// ClownEdit 1.0.12 — sua loi "chi sua duoc 1 cai": cong firstTime.
+// ClownEdit 1.0.13 — vong do Facebook dau tien: cay component.
 //
-// Ket qua 1.0.11 tren may anh (log 21:05): LAN DAU TIEN SUA DUOC THAT
-// — an giu -> nut noi o tang cua so LSAppWindow -> cham nut -> tim
-// thay MDSLabel dai 12 trong overlay -> bang sua mo (CEEditorView-
-// Controller) -> kho co 1 ban sua. Nhung sau do an giu lai khong hien
-// nut nua, dung nhu anh bao "sua dc 1 cai xong an no ko len nua".
-// Nguyen nhan nam ngay trong hook UIViewController: viec bat overlay
-// + gan nut bi dat SAU cong firstTime (moi lop VC chi xu ly o lan
-// xuat hien dau tien trong phien) — lan an giu thu hai tro di hook tra
-// ve som, khong gan nut, khong cap nhat overlay.
-//
-// 1.0.12: dua viec bat overlay + gan nut ra truoc cong firstTime —
-// chay MOI lan overlay xuat hien. Phan dump chan doan van giu
-// firstTime cho log gon. Moi co che con lai giu nguyen 1.0.11.
-// Log KHONG chua noi dung tin nhan.
+// Messenger da sua duoc (1.0.12). Facebook dung ComponentKit: chu
+// cua bai viet/binh luan khong nam trong UILabel ma nam trong cay
+// component ben trong CKComponentHostingView (bang chung 1.0.4).
+// Ban nay CHI DO, chua sua: khi mot cell cua Facebook vao cua so,
+// di doc cay component cua tung hosting view trong cell — ghi class
+// cua tung component va DO DAI cua moi ivar dang chuoi ky tu no giu
+// (KHONG ghi noi dung) de tim "hop chua chu" cua bai viet. Man hinh
+// binh luan (class chua "Comment") xuat hien lan dau cung duoc do
+// tuong tu. Toi da 6 goc do moi phien cho log gon. Moi co che
+// Messenger giu nguyen 1.0.12. Log KHONG chua noi dung tin nhan.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -32,7 +28,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.12";
+static NSString * const CETweakVersion = @"1.0.13";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -101,6 +97,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 - (void)delayedRewalkCell:(UIView *)cell;
 - (void)applyEditsDelayed:(UIView *)cell;
 - (void)editPillTapped;
+- (void)walkFacebookRootView:(UIView *)rootView;
 @end
 
 @interface CEEditGestureHandler : NSObject
@@ -142,6 +139,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 // ---------------------------------------------------------------------------
 static BOOL gCEEnabled = YES;            // cong tac tong && cong tac app
 static BOOL gCEIsMessenger = NO;
+static BOOL gCEIsFacebook = NO;
 static BOOL gCEEditEnabled = NO;         // chi Messenger + cong tac bat
 static NSString *gCEShortName = nil;     // messenger / whatsapp / ...
 static NSString *gCEBundleID = nil;
@@ -696,6 +694,121 @@ static void CEProbeDeepWalkCellIfNeeded(UIView *cell) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// DO FACEBOOK (1.0.13): di doc cay COMPONENT ben trong
+// CKComponentHostingView cua feed/binh luan — ghi class cua tung
+// component va DO DAI cua moi ivar dang chuoi ky tu no giu (KHONG ghi
+// noi dung), de tim "hop chua chu" cua bai viet/binh luan.
+// ---------------------------------------------------------------------------
+static BOOL CEIsComponentObject(id obj) {
+    Class cls = [obj class];
+    while (cls) {
+        if ([NSStringFromClass(cls) isEqualToString:@"CKComponent"]) return YES;
+        cls = class_getSuperclass(cls);
+    }
+    return NO;
+}
+
+static void CEWalkComponentTree(id comp, NSInteger depth, NSMutableArray *lines,
+                                NSUInteger *nodeCount, NSMutableSet *visited) {
+    if (!comp || depth > 14 || *nodeCount > 250) return;
+    NSValue *key = [NSValue valueWithPointer:(__bridge const void *)comp];
+    if ([visited containsObject:key]) return;
+    [visited addObject:key];
+    (*nodeCount)++;
+    NSMutableArray *findings = [[NSMutableArray alloc] init];
+    NSMutableArray *children = [[NSMutableArray alloc] init];
+    Class cls = [comp class];
+    while (cls && cls != [NSObject class]) {
+        unsigned int count = 0;
+        Ivar *ivars = class_copyIvarList(cls, &count);
+        for (unsigned int i = 0; i < count; i++) {
+            const char *enc = ivar_getTypeEncoding(ivars[i]);
+            if (!enc || enc[0] != '@') continue;
+            id value = nil;
+            @try { value = object_getIvar(comp, ivars[i]); } @catch (NSException *e) { value = nil; }
+            if (!value) continue;
+            const char *rawName = ivar_getName(ivars[i]);
+            NSString *ivarName = rawName ? [NSString stringWithUTF8String:rawName] : @"?";
+            if ([value isKindOfClass:[NSString class]]) {
+                [findings addObject:[NSString stringWithFormat:@"%@=chu(%lu)", ivarName,
+                    (unsigned long)[(NSString *)value length]]];
+            } else if ([value isKindOfClass:[NSAttributedString class]]) {
+                [findings addObject:[NSString stringWithFormat:@"%@=chu-phong(%lu)", ivarName,
+                    (unsigned long)[(NSAttributedString *)value length]]];
+            } else if ([value isKindOfClass:[NSArray class]] ||
+                       [value isKindOfClass:[NSSet class]]) {
+                for (id el in (NSArray *)value) {
+                    if (CEIsComponentObject(el)) [children addObject:el];
+                }
+            } else if ([value isKindOfClass:[NSDictionary class]]) {
+                for (id el in [(NSDictionary *)value allValues]) {
+                    if (CEIsComponentObject(el)) [children addObject:el];
+                }
+            } else if (CEIsComponentObject(value)) {
+                [children addObject:value];
+            }
+        }
+        if (ivars) free(ivars);
+        cls = class_getSuperclass(cls);
+    }
+    NSMutableString *indent = [[NSMutableString alloc] init];
+    for (NSInteger i = 0; i < depth; i++) [indent appendString:@"  "];
+    NSString *suffix = [findings count] ?
+        [NSString stringWithFormat:@" [%@]", [findings componentsJoinedByString:@", "]] : @"";
+    [lines addObject:[NSString stringWithFormat:@"%@%@%@", indent,
+                      NSStringFromClass([comp class]), suffix]];
+    for (id child in children) {
+        CEWalkComponentTree(child, depth + 1, lines, nodeCount, visited);
+    }
+}
+
+static void CEFindHostingViews(UIView *view, NSInteger depth, NSMutableArray *out) {
+    if (!view || depth > 16 || [out count] >= 6) return;
+    if ([NSStringFromClass([view class]) isEqualToString:@"CKComponentHostingView"]) {
+        [out addObject:view];
+    }
+    for (UIView *subview in view.subviews) {
+        if ([out count] >= 6) break;
+        CEFindHostingViews(subview, depth + 1, out);
+    }
+}
+
+static id CEHostingRootComponent(UIView *hostingView) {
+    id root = nil;
+    @try { root = [hostingView valueForKey:@"component"]; } @catch (NSException *e) { root = nil; }
+    if (root && CEIsComponentObject(root)) return root;
+    Class cls = [hostingView class];
+    while (cls && cls != [NSObject class] && !root) {
+        unsigned int count = 0;
+        Ivar *ivars = class_copyIvarList(cls, &count);
+        for (unsigned int i = 0; i < count; i++) {
+            const char *enc = ivar_getTypeEncoding(ivars[i]);
+            if (!enc || enc[0] != '@') continue;
+            id value = nil;
+            @try { value = object_getIvar(hostingView, ivars[i]); } @catch (NSException *e) { value = nil; }
+            if (value && CEIsComponentObject(value)) { root = value; break; }
+        }
+        if (ivars) free(ivars);
+        cls = class_getSuperclass(cls);
+    }
+    return root;
+}
+
+static NSInteger gCEFBWalkCount = 0;
+
+static void CEProbeFacebookCellIfNeeded(UIView *cell) {
+    if (!gCEEnabled || !gCEIsFacebook || !cell) return;
+    BOOL go = NO;
+    [gCELock lock];
+    if (gCEFBWalkCount < 6) { gCEFBWalkCount++; go = YES; }
+    [gCELock unlock];
+    if (!go) return;
+    [[CEProbeHelper sharedHandler] performSelector:@selector(walkFacebookRootView:)
+                                        withObject:cell
+                                        afterDelay:0.6];
+}
+
 // Thu thap cac UITableView trong mot cay view (dump menu an giu, 1.0.7).
 static void CECollectTables(UIView *view, NSInteger depth, NSMutableArray *tables) {
     if (!view || depth > 12 || [tables count] >= 6) return;
@@ -1115,6 +1228,40 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
 // Ap kho ban sua len cell sau 0.35s (1.0.9): chay khi cell bong bong
 // vao cua so — bo sung cho hook UILabel (neu MDSLabel ghi de setText
 // thi hook UILabel khong bat duoc, nhip nay van ap duoc).
+- (void)walkFacebookRootView:(UIView *)rootView {
+    if (!rootView || !rootView.window) return;
+    @try {
+        NSMutableArray *hosting = [[NSMutableArray alloc] init];
+        CEFindHostingViews(rootView, 0, hosting);
+        CEWriteLogLine([NSString stringWithFormat:@"do-fb: goc %@ — %lu hosting view",
+                        NSStringFromClass([rootView class]),
+                        (unsigned long)[hosting count]]);
+        static BOOL dumpedHostingLayout = NO;
+        for (UIView *hv in hosting) {
+            if (!dumpedHostingLayout) {
+                dumpedHostingLayout = YES;
+                NSMutableArray *layoutLines = [[NSMutableArray alloc] init];
+                CEDumpClassLayout(hv, @"hosting", layoutLines);
+                CEWriteLogLines(layoutLines);
+            }
+            id root = CEHostingRootComponent(hv);
+            if (!root) {
+                CEWriteLogLine(@"do-fb: hosting view khong doc duoc component goc");
+                continue;
+            }
+            NSMutableArray *lines = [[NSMutableArray alloc] init];
+            NSUInteger nodes = 0;
+            NSMutableSet *visited = [[NSMutableSet alloc] init];
+            CEWalkComponentTree(root, 0, lines, &nodes, visited);
+            CEWriteLogLine([NSString stringWithFormat:@"do-fb: cay component goc %@ — %lu nut",
+                            NSStringFromClass([root class]), (unsigned long)nodes]);
+            CEWriteLogLines(lines);
+        }
+    } @catch (NSException *exception) {
+        CEWriteLogLine(@"do-fb: loi khi do cay component");
+    }
+}
+
 - (void)applyEditsDelayed:(UIView *)cell {
     if (!cell || !cell.window || !gCEEditEnabled) return;
     [gCELock lock];
@@ -1850,7 +1997,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.12-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.13-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2033,6 +2180,14 @@ static void CEInstallBadgeIfNeeded(void) {
                                                     afterDelay:0.4];
             }
         }
+        // Facebook (1.0.13): man hinh binh luan xuat hien lan dau ->
+        // do cay component trong view cua no.
+        if (gCEIsFacebook && firstTime &&
+            [className rangeOfString:@"Comment"].location != NSNotFound) {
+            [[CEProbeHelper sharedHandler] performSelector:@selector(walkFacebookRootView:)
+                                                withObject:controller.view
+                                                afterDelay:0.8];
+        }
         if (!firstTime) return;
         CEWriteLogLine([NSString stringWithFormat:@"VC hien: %@", className]);
         if (CEVCNameIsInteresting(className)) {
@@ -2149,6 +2304,7 @@ static void CEInstallBadgeIfNeeded(void) {
         UIView *cellView = (UIView *)self;
         if (!cellView.window) return;
         if (gCEIsMessenger) CEProbeDeepWalkCellIfNeeded(cellView);
+        if (gCEIsFacebook) CEProbeFacebookCellIfNeeded(cellView);
         if (gCEEditEnabled) {
             NSUInteger nodeCount = 0;
             CEAttachGesturesInView(cellView, 0, &nodeCount);
@@ -2168,6 +2324,7 @@ static void CEInstallBadgeIfNeeded(void) {
         UIView *cellView = (UIView *)self;
         if (!cellView.window) return;
         if (gCEIsMessenger) CEProbeDeepWalkCellIfNeeded(cellView);
+        if (gCEIsFacebook) CEProbeFacebookCellIfNeeded(cellView);
         if (gCEEditEnabled) {
             NSUInteger nodeCount = 0;
             CEAttachGesturesInView(cellView, 0, &nodeCount);
@@ -2265,6 +2422,7 @@ static void CEInstallBadgeIfNeeded(void) {
         gCEBundleID = [bundleID copy];
         gCEShortName = [shortName copy];
         gCEIsMessenger = [shortName isEqualToString:@"messenger"];
+        gCEIsFacebook = [shortName isEqualToString:@"facebook"];
 
         NSDictionary *info = [[NSBundle mainBundle] infoDictionary];
         gCEAppVersion = [info[@"CFBundleShortVersionString"] copy];
@@ -2307,7 +2465,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.12 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.13 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
