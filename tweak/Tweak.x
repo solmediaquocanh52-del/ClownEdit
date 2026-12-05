@@ -77,7 +77,6 @@ static CEEditorViewController *CEBuildEditorForBubbleLabel(UILabel *label, NSStr
 static void CEInstallEditPillIfNeeded(UIViewController *overlay);
 static void CERemoveEditPill(void);
 static UIWindow *CEKeyWindow(void);
-static UIWindow *CEPickBadgeWindow(void);
 static BOOL CEApplyStoredEditToLabel(UILabel *label);
 static void CEApplyEditsInBodyViews(UIView *view, BOOL inBody, NSUInteger *applied);
 static UIWindow *CEKeyWindow(void);
@@ -958,7 +957,10 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
     if (!gCEEditEnabled || !overlay || !overlay.view) return;
     if (gCEEditPill && gCEEditPill.superview) return;
     UIWindow *window = overlay.view.window;
-    if (!window) window = CEPickBadgeWindow();
+    if (!window) {
+        NSMutableString *diag = [[NSMutableString alloc] init];
+        window = CEPickBadgeWindow(diag);
+    }
     if (!window) {
         CEWriteLogLine(@"nut-sua: khong tim thay cua so de dat nut");
         return;
