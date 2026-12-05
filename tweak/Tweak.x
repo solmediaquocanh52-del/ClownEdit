@@ -1,26 +1,28 @@
-// ClownEdit 1.0.5 — DOC CAI DAT THANG TU FILE (sua goc re vu cong tac
-// doc ra mac dinh) + kho ban sua trong Documents cua app + cong tac sua
-// ngay trong bang + quet ghi don tung dot.
+// ClownEdit 1.0.6 — GAN LAI NUT TRON kieu het mu (sua vu Messenger khong
+// hien nut o ca 1.0.4/1.0.5) + sua mo ta goi con sot chu 1.0.4.
 //
-// PHAT HIEN QUYET DINH tren may anh (1.0.4, Filza): trang Cai dat ghi file
-// cai dat vao /var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist
-// (thu muc Preferences cua phia jailbreak tren Dopamine rootless), con
-// module trong app doc qua CFPreferences thi cfprefsd chi cho thay thu
-// muc /var/mobile/Library/Preferences — o do KHONG co file nao, nen cong
-// tac doc ra toan gia tri mac dinh du anh da bat (sua Messenger luon TAT).
-// Cung benh ZUS tung chua o ban 1.1.2 cua no: DOC THANG FILE truoc,
-// CFPreferences chi la du phong cuoi. Heartbeat/log mang ghi tu trong app
-// van bi chan nhu cu — bang trong app (1.0.4) van la kenh chan doan chinh.
-// - Kho ban sua Messenger chuyen vao Documents cua chinh app
-//   (ClownEditEdits.plist): ghi/doc tu trong app da chung minh chay; nut
-//   "Xoa moi ban sua" trong Cai dat gio gui them thong bao Darwin rieng
-//   de module tu don kho file nay.
-// - Bang trong app co them CONG TAC SUA rieng cho Messenger (luu vao
-//   Documents/ClownEditPanel.plist, uu tien cao nhat, an ngay) — kenh du
-//   phong chac chan ke ca khi file cai dat khong toi duoc module.
-// - Quet class ghi don tung 100 dong vao file Documents (Facebook o 1.0.4
-//   doi pid ngay sau khi bam Do ngay trong bang — nghi quet lam sap app;
-//   ghi don de neu sap thi log van con toi dung cho sap).
+// Bang chung may anh (1.0.5): module nap tot trong Messenger (log co du
+// phien) nhung KHONG mot dong "da gan nut tron" nao — trong khi Facebook
+// gan ngon bang cung doan code. Khan gan nut cu la mot hop den: khong co
+// cua so thi im, trung tag thi lat co "da gan" gia, cua so bi app thay
+// giua chung thi nut chet theo ma co khong bao gio reset, vang loi thi
+// @catch nuot sach — khong duong nao ghi log. 1.0.6 viet lai:
+// - Chon cua so rieng cho nut: uu tien cua so key cua scene dang active,
+//   ke den cua so thuong (windowLevel normal) con thay duoc, cuoi cung
+//   cua so thay duoc tren cung — kem chuoi chan doan (so scene, trang
+//   thai tung scene, so cua so) ghi vao log khi chua gan duoc.
+// - "Da gan" chi tinh khi nut cua chinh minh con nam tren mot cua so
+//   dang song (kiem qua badge.superview/.window moi lan kiem tra);
+//   nut mat cua so thi reset va gan lai — het chet vi app thay cua so.
+// - Bo co lat theo viewWithTag (view la trung tag 771201 la bi danh lua).
+// - Moi ket qua gan (thanh cong / chua co cua so / vang loi) deu ghi log
+//   co tiet che trung lap; them nhip thu lai o DidBecomeActive.
+//
+// Giu nguyen tu 1.0.5: doc cai dat THANG tu file phia jailbreak
+// (/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist —
+// da chung minh tren may: bang Facebook ghi nguon "file thang"),
+// kho ban sua trong Documents cua app, cong tac sua trong bang,
+// quet ghi don tung 100 dong.
 // Log KHONG chua noi dung tin nhan: chi ten class/selector, do dai, so dem.
 
 #import <UIKit/UIKit.h>
@@ -40,7 +42,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.5";
+static NSString * const CETweakVersion = @"1.0.6";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -65,6 +67,7 @@ static BOOL CEVCNameIsInteresting(NSString *className);
 static BOOL CEViewIsInsideCell(UIView *view);
 static void CEAttachGesturesInView(UIView *view, NSInteger depth, NSUInteger *nodeCount);
 static UIWindow *CEKeyWindow(void);
+static UIWindow *CEPickBadgeWindow(NSMutableString *diag);
 static void CEInstallBadgeIfNeeded(void);
 static void CELoadSettingsFile(void);
 static NSString *CEEditsFilePath(void);
@@ -146,6 +149,8 @@ static NSInteger gCEChanFileTmp = -1;
 static NSInteger gCEChanFileDocs = -1;
 static BOOL gCEBadgeInstalled = NO;
 static BOOL gCEBadgeHidden = NO;
+static NSUInteger gCEBadgeAttempts = 0;      // so lan thu gan nut (1.0.6)
+static NSString *gCEBadgeLastDiag = nil;     // chan doan gan nut gan nhat da log (tiet che trung)
 static NSDictionary *gCESettingsDict = nil;  // noi dung file cai dat doc thang (1.0.5)
 static NSString *gCESettingsSource = nil;    // nguon cai dat da dung, bang bao lai
 static BOOL gCEEditEffective = NO;           // edit_messenger sau ca ghi de tu bang
@@ -1242,7 +1247,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.5-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.6-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -1288,6 +1293,40 @@ static NSString *CEPanelInfoText(void) {
 
 @end
 
+// ---------------------------------------------------------------------------
+// Chon cua so de gan nut tron (1.0.6): chi xet scene dang active o
+// foreground; uu tien cua so key, ke den cua so muc thuong con thay
+// duoc, cuoi cung cua so thay duoc tren cung. Dong thoi ghi chuoi chan
+// doan (so scene / trang thai / so cua so) de khi chua gan duoc thi log
+// noi ro vi sao — het hop den nhu ban cu.
+// ---------------------------------------------------------------------------
+static UIWindow *CEPickBadgeWindow(NSMutableString *diag) {
+    NSArray *scenes = [[UIApplication sharedApplication] connectedScenes];
+    [diag appendFormat:@"scenes=%lu", (unsigned long)[scenes count]];
+    UIWindow *normalCandidate = nil;
+    UIWindow *anyCandidate = nil;
+    for (UIScene *scene in scenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+        UIWindowScene *windowScene = (UIWindowScene *)scene;
+        [diag appendFormat:@" | scene state=%ld cua-so=%lu",
+            (long)windowScene.activationState,
+            (unsigned long)[windowScene.windows count]];
+        if (windowScene.activationState != UISceneActivationStateForegroundActive) continue;
+        for (UIWindow *window in windowScene.windows) {
+            if (window.isHidden || CGRectIsEmpty(window.bounds)) continue;
+            if (window.isKeyWindow) return window;
+            if (!normalCandidate && window.windowLevel == UIWindowLevelNormal) {
+                normalCandidate = window;
+            }
+            anyCandidate = window;
+        }
+    }
+    return normalCandidate ? normalCandidate : anyCandidate;
+}
+
+// Gan nut tron (1.0.6 viet lai): "da gan" chi tinh khi nut cua chinh
+// minh con nam tren cua so dang song; mat cua so thi reset gan lai.
+// Moi ket qua deu ghi log (tiet che trung lap bang chuoi chan doan).
 static void CEInstallBadgeIfNeeded(void) {
     if (gCEBadgeHidden) return;
     if (![NSThread isMainThread]) {
@@ -1296,12 +1335,28 @@ static void CEInstallBadgeIfNeeded(void) {
         });
         return;
     }
+    UIButton *existing = [CEBadgeHandler sharedHandler].badge;
+    if (existing && existing.superview && existing.window) {
+        gCEBadgeInstalled = YES;
+        return;
+    }
+    if (existing && !existing.superview) {
+        [CEBadgeHandler sharedHandler].badge = nil;
+        gCEBadgeInstalled = NO;
+        CEWriteLogLine(@"panel: nut tron da mat cua so (app thay cua so giua chung) — gan lai");
+    }
+    gCEBadgeAttempts += 1;
     @try {
-        if (gCEBadgeInstalled) return;
-        UIWindow *window = CEKeyWindow();
-        if (!window) return;
-        if ([window viewWithTag:771201]) {
-            gCEBadgeInstalled = YES;
+        NSMutableString *diag = [[NSMutableString alloc] init];
+        UIWindow *window = CEPickBadgeWindow(diag);
+        if (!window) {
+            NSString *state = [NSString stringWithFormat:@"chua co cua so: %@", diag];
+            if (gCEBadgeAttempts <= 3 || ![state isEqualToString:gCEBadgeLastDiag]) {
+                CEWriteLogLine([NSString stringWithFormat:
+                    @"panel: chua gan duoc nut tron (lan %lu) — %@",
+                    (unsigned long)gCEBadgeAttempts, state]);
+                gCEBadgeLastDiag = [state copy];
+            }
             return;
         }
         UIButton *badge = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -1326,8 +1381,18 @@ static void CEInstallBadgeIfNeeded(void) {
         [window addSubview:badge];
         [CEBadgeHandler sharedHandler].badge = badge;
         gCEBadgeInstalled = YES;
-        CEWriteLogLine(@"panel: da gan nut tron ClownEdit trong app");
+        CEWriteLogLine([NSString stringWithFormat:
+            @"panel: da gan nut tron ClownEdit (lan thu %lu, cua so %@ level=%.0f)",
+            (unsigned long)gCEBadgeAttempts, NSStringFromClass([window class]),
+            (double)window.windowLevel]);
     } @catch (NSException *exception) {
+        NSString *state = [NSString stringWithFormat:@"loi gan nut: %@",
+                           exception.name ? exception.name : @"(unknown)"];
+        if (gCEBadgeAttempts <= 3 || ![state isEqualToString:gCEBadgeLastDiag]) {
+            CEWriteLogLine([NSString stringWithFormat:@"panel: %@ (lan %lu)",
+                            state, (unsigned long)gCEBadgeAttempts]);
+            gCEBadgeLastDiag = [state copy];
+        }
     }
 }
 
@@ -1598,7 +1663,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.5 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.6 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
@@ -1643,5 +1708,13 @@ static void CEInstallBadgeIfNeeded(void) {
                        dispatch_get_main_queue(), ^{
             CEInstallBadgeIfNeeded();
         });
+        // Them nhip thu gan lai moi khi app quay lai foreground (1.0.6).
+        [[NSNotificationCenter defaultCenter]
+            addObserverForName:UIApplicationDidBecomeActiveNotification
+                        object:nil
+                         queue:[NSOperationQueue mainQueue]
+                    usingBlock:^(NSNotification *note) {
+                        CEInstallBadgeIfNeeded();
+                    }];
     }
 }

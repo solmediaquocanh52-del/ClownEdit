@@ -1,8 +1,37 @@
-# ClownEdit 1.0.5 — Đọc cài đặt thẳng từ file + Kho bản sửa trong app + Công tắc sửa trong bảng
+# ClownEdit 1.0.6 — Gắn lại nút tròn kiểu hết mù + Sửa mô tả gói
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.6 thay đổi gì so với 1.0.5
+
+Test 1.0.5 trên máy (2026-12-05): **Facebook chứng minh sửa gốc rễ đã
+thông** — bảng ghi "Nguồn cài đặt: file thang: /var/jb/var/mobile/..." và
+công tắc đọc đúng từ file thật. Nhưng **Messenger vẫn không hiện nút
+tròn** dù đã thoát hẳn mở lại; anh kiểm file log trong Documents của
+Messenger: cả phiên 1.0.4 lẫn 1.0.5 đều có log nạp module nhưng **không
+một dòng "đã gắn nút tròn" nào**. Kết luận: khâu gắn nút chết riêng ở
+Messenger, và thiết kế cũ là một hộp đen — không có cửa sổ thì im lặng,
+trùng tag thì lật cờ "đã gắn" giả, cửa sổ bị app thay giữa chừng thì nút
+chết theo mà cờ không reset, văng lỗi thì `@catch` nuốt sạch.
+
+1.0.6 viết lại khâu gắn nút theo kiểu hết mù:
+
+- **Chọn cửa sổ riêng cho nút**: chỉ xét scene đang active ở foreground;
+  ưu tiên cửa sổ key, kế đến cửa sổ mức thường còn thấy được, cuối cùng
+  cửa sổ thấy được trên cùng — kèm chuỗi chẩn đoán (số scene, trạng thái,
+  số cửa sổ) để khi chưa gắn được thì log nói rõ vì sao.
+- **"Đã gắn" phải kiểm chứng sống**: nút được tính là đã gắn chỉ khi nó
+  còn nằm trên một cửa sổ đang sống (kiểm `superview`/`window` mỗi lần);
+  mất cửa sổ thì reset và gắn lại. Bỏ hẳn cờ lật theo `viewWithTag` (view
+  lạ trùng tag 771201 cũng đánh lừa được bản cũ).
+- **Mọi kết quả gắn đều ghi log** (thành công kèm lớp cửa sổ + số lần
+  thử; chưa có cửa sổ; văng lỗi kèm tên lỗi) với tiết chế chống trùng
+  lặp; thêm nhịp thử lại ở `DidBecomeActive` ngoài nhịp 1.2s và
+  `viewDidAppear` như cũ.
+- **Sửa mô tả gói** trong `control` (bản 1.0.5 mổ ra mới thấy vẫn còn
+  nguyên đoạn chữ 1.0.4 — lỗi do lúc tăng version chỉ sửa số).
 
 ## 1.0.5 thay đổi gì so với 1.0.4
 
