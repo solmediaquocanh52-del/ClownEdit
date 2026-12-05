@@ -1,8 +1,38 @@
-# ClownEdit 1.0.6 — Gắn lại nút tròn kiểu hết mù + Sửa mô tả gói
+# ClownEdit 1.0.7 — Dò riêng trong đoạn chat Messenger
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.7 thay đổi gì so với 1.0.6
+
+Test 1.0.6 trên máy (log bảng xuất 2026-12-05 18:27–18:29): **nút tròn
+đã hiện trong Messenger** — gắn thành công vào LSAppWindow, tự gắn lại
+lần 2 khi Messenger thay cửa sổ khởi động; bảng mở được 3 lần; công tắc
+sửa đọc BẬT từ file; cử chỉ ấn giữ gắn được vào 50 nhãn. Nhưng **ấn giữ
+trong đoạn chat lúc 18:29:10 chỉ mở menu gốc của Messenger**
+(MSGMessageLongPressOverlayViewController + MSGContextMenu + khay
+reaction) — bảng sửa không mở, không có dòng "mo bang sua". Cây view
+trong đoạn chat cho dữ kiện cấu trúc đầu tiên: MSGThreadViewController →
+MSGMessageListCollectionView với MSGMessageRowCell /
+MSGMessageListMountableCell / MSGListContentHostingCollectionViewCell
+(cell LightSpeed mountable), **không thấy UILabel ở tầng nông** — chữ
+bong bóng khả năng cao không phải UILabel thường, cử chỉ đã gắn vào các
+nhãn khác (tên/giờ) chứ chưa trúng bong bóng.
+
+1.0.7 là vòng dò riêng trong đoạn chat (chưa đổi cách sửa):
+
+- **Đi sâu ruột cell bong bóng**: 3 cell đầu tiên của mỗi lớp cell nằm
+  trong MSGMessageListCollectionView được duyệt tới 16 tầng / 500 nút,
+  ghi mọi bề mặt chữ — UILabel (độ dài + cỡ chữ + đường đi lớp class),
+  CATextLayer (độ dài) — chỉ độ dài, không nội dung.
+- **Chẩn đoán cử chỉ**: handler ấn giữ ghi mỗi lần được gọi (10 lần đầu
+  + mọi lần Began): state, lớp nhãn, độ dài chữ, lớp cell chứa nó; các
+  điểm dừng sớm (mất cửa sổ, chữ gốc rỗng) ghi rõ lý do.
+- **Dump menu ấn giữ gốc**: khi MSGMessageLongPressOverlayViewController
+  xuất hiện, chờ 0.4 giây rồi ghi cấu trúc menu (bảng/dataSource, số
+  mục/hàng, lớp ô + độ dài nhãn trong ô) để bản sau chêm mục "Sửa hiển
+  thị" vào chính menu của Messenger.
 
 ## 1.0.6 thay đổi gì so với 1.0.5
 

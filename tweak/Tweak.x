@@ -1,29 +1,29 @@
-// ClownEdit 1.0.6 — GAN LAI NUT TRON kieu het mu (sua vu Messenger khong
-// hien nut o ca 1.0.4/1.0.5) + sua mo ta goi con sot chu 1.0.4.
+// ClownEdit 1.0.7 — ban DO RIENG TRONG DOAN CHAT cua Messenger.
 //
-// Bang chung may anh (1.0.5): module nap tot trong Messenger (log co du
-// phien) nhung KHONG mot dong "da gan nut tron" nao — trong khi Facebook
-// gan ngon bang cung doan code. Khan gan nut cu la mot hop den: khong co
-// cua so thi im, trung tag thi lat co "da gan" gia, cua so bi app thay
-// giua chung thi nut chet theo ma co khong bao gio reset, vang loi thi
-// @catch nuot sach — khong duong nao ghi log. 1.0.6 viet lai:
-// - Chon cua so rieng cho nut: uu tien cua so key cua scene dang active,
-//   ke den cua so thuong (windowLevel normal) con thay duoc, cuoi cung
-//   cua so thay duoc tren cung — kem chuoi chan doan (so scene, trang
-//   thai tung scene, so cua so) ghi vao log khi chua gan duoc.
-// - "Da gan" chi tinh khi nut cua chinh minh con nam tren mot cua so
-//   dang song (kiem qua badge.superview/.window moi lan kiem tra);
-//   nut mat cua so thi reset va gan lai — het chet vi app thay cua so.
-// - Bo co lat theo viewWithTag (view la trung tag 771201 la bi danh lua).
-// - Moi ket qua gan (thanh cong / chua co cua so / vang loi) deu ghi log
-//   co tiet che trung lap; them nhip thu lai o DidBecomeActive.
+// Ket qua 1.0.6 tren may anh: nut tron da hien trong Messenger (gan
+// thanh cong, tu gan lai khi app thay cua so), bang mo duoc, cong tac
+// sua doc BAT tu file, cu chi an giu gan duoc vao 50 nhan. NHUNG an giu
+// trong doan chat chi mo menu goc cua Messenger (MSGMessageLongPress-
+// OverlayViewController + MSGContextMenu), bang sua khong mo: khong co
+// dong "mo bang sua" nao, va cay view trong doan chat (MSGThreadView-
+// Controller > MSGMessageListCollectionView > MSGMessageRowCell /
+// MSGMessageListMountableCell — cell LightSpeed mountable) khong thay
+// UILabel nao o tang nong. Chu bong bong rat co the khong phai UILabel
+// thuong, nen cu chi da gan vao nhan ten/gio chu chua trung bong bong.
 //
-// Giu nguyen tu 1.0.5: doc cai dat THANG tu file phia jailbreak
-// (/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist —
-// da chung minh tren may: bang Facebook ghi nguon "file thang"),
-// kho ban sua trong Documents cua app, cong tac sua trong bang,
-// quet ghi don tung 100 dong.
-// Log KHONG chua noi dung tin nhan: chi ten class/selector, do dai, so dem.
+// Ban nay chi DO sau, chua sua cach khac:
+// - Di sau vao ruot cell bong bong (toi 16 tang / 500 nut) o 3 cell dau
+//   tien cua moi lop cell trong MSGMessageListCollectionView: ghi moi be
+//   mat chu — UILabel (do dai + co chu + duong di class), CATextLayer
+//   (do dai) — chi do dai, khong ghi noi dung.
+// - Handler cu chi ghi chan doan: moi lan duoc goi (toi da 10 lan dau +
+//   moi lan Began) ghi state, lop nhan, do dai chu, lop cell chua no;
+//   cac diem dung som (mat cua so, chu goc rong) deu ghi ly do.
+// - Khi MSGMessageLongPressOverlayViewController xuat hien: cho 0.4s
+//   roi dump cau truc menu goc (bang nao, dataSource nao, bao nhieu
+//   muc/hang, lop o + do dai nhan trong o) de tim cho chem muc
+//   "Sua hien thi" vao chinh menu cua Messenger o ban sau.
+// Giu nguyen moi co che 1.0.5/1.0.6. Log KHONG chua noi dung tin nhan.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -42,7 +42,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.6";
+static NSString * const CETweakVersion = @"1.0.7";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -66,6 +66,13 @@ static void CEWalkView(UIView *view, NSInteger depth, NSUInteger *nodeCount,
 static BOOL CEVCNameIsInteresting(NSString *className);
 static BOOL CEViewIsInsideCell(UIView *view);
 static void CEAttachGesturesInView(UIView *view, NSInteger depth, NSUInteger *nodeCount);
+static void CEDeepWalkLayer(CALayer *layer, NSInteger depth, NSMutableArray *lines);
+static void CEDeepWalkView(UIView *view, NSInteger depth, NSMutableArray *path,
+                           NSMutableArray *lines, NSUInteger *nodeCount);
+static void CEProbeDeepWalkCellIfNeeded(UIView *cell);
+static void CECollectTables(UIView *view, NSInteger depth, NSMutableArray *tables);
+static void CECountLabelsInView(UIView *view, NSInteger depth, NSUInteger *count,
+                                NSMutableArray *lines);
 static UIWindow *CEKeyWindow(void);
 static UIWindow *CEPickBadgeWindow(NSMutableString *diag);
 static void CEInstallBadgeIfNeeded(void);
@@ -84,6 +91,11 @@ static void CEEditsNotificationCallback(CFNotificationCenterRef center, void *ob
 static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, void *observer,
                                              CFStringRef name, const void *object,
                                              CFDictionaryRef userInfo);
+
+@interface CEProbeHelper : NSObject
++ (instancetype)sharedHandler;
+- (void)dumpOverlayNow:(UIViewController *)controller;
+@end
 
 @interface CEEditGestureHandler : NSObject
 + (instancetype)sharedHandler;
@@ -140,6 +152,8 @@ static NSString *gCELogError = nil;      // loi ghi dau tien (rong = khong loi)
 static NSString *gCEHeartbeatStep = nil;
 static NSMutableDictionary *gCEEdits = nil;  // Messenger: chu goc -> chu moi
 static NSUInteger gCEGestureAttachCount = 0;
+static NSMutableDictionary *gCEDeepWalkCounts = nil;  // lop cell -> so cell da do sau (1.0.7)
+static NSUInteger gCEGestureFireCount = 0;            // so lan handler cu chi duoc goi (1.0.7)
 static NSMutableArray *gCELogBuffer = nil;   // log RAM — kenh chac chan, bang trong app doc thang
 static BOOL gCEMasterOn = NO;                // gia tri cong tac DOC DUOC luc nap (cho bang bao lai)
 static BOOL gCEAppOn = NO;
@@ -165,6 +179,7 @@ static void CEEnsureState(void) {
         gCESeenVC = [[NSMutableSet alloc] init];
         gCESeenReload = [[NSMutableSet alloc] init];
         gCEEdits = [[NSMutableDictionary alloc] init];
+        gCEDeepWalkCounts = [[NSMutableDictionary alloc] init];
         gCELogBuffer = [[NSMutableArray alloc] init];
         gCELogError = @"";
         gCEHeartbeatStep = @"";
@@ -580,6 +595,185 @@ static BOOL CEViewIsInsideCell(UIView *view) {
 }
 
 // ---------------------------------------------------------------------------
+// DO SAU trong doan chat (1.0.7): di sau vao ruot mot cell cua
+// MSGMessageListCollectionView, ghi moi be mat chu tim thay — UILabel
+// (do dai, co chu, duong di lop class) va CATextLayer (do dai chuoi).
+// Ham de quy THUONG, gioi han 16 tang / 500 nut / 160 dong moi cell.
+// Chi chay cho 3 cell dau tien cua moi lop cell. CHI ghi do dai.
+// ---------------------------------------------------------------------------
+static void CEDeepWalkLayer(CALayer *layer, NSInteger depth, NSMutableArray *lines) {
+    if (!layer || depth > 8 || [lines count] >= 160) return;
+    static Class textLayerClass = nil;
+    if (!textLayerClass) textLayerClass = objc_getClass("CATextLayer");
+    if (textLayerClass && [layer isKindOfClass:textLayerClass]) {
+        id stringValue = nil;
+        @try { stringValue = [layer valueForKey:@"string"]; } @catch (NSException *ignored) {}
+        NSUInteger length = 0;
+        if ([stringValue isKindOfClass:[NSString class]] ||
+            [stringValue isKindOfClass:[NSAttributedString class]]) {
+            length = [stringValue length];
+        }
+        [lines addObject:[NSString stringWithFormat:@"  be mat chu: CATextLayer dai %lu",
+                          (unsigned long)length]];
+    }
+    for (CALayer *sublayer in layer.sublayers) {
+        if ([lines count] >= 160) break;
+        CEDeepWalkLayer(sublayer, depth + 1, lines);
+    }
+}
+
+static void CEDeepWalkView(UIView *view, NSInteger depth, NSMutableArray *path,
+                           NSMutableArray *lines, NSUInteger *nodeCount) {
+    if (!view || depth > 16 || *nodeCount >= 500 || [lines count] >= 160) return;
+    *nodeCount += 1;
+    NSString *className = NSStringFromClass([view class]);
+    [path addObject:className ? className : @"?"];
+    if ([view isKindOfClass:[UILabel class]]) {
+        UILabel *label = (UILabel *)view;
+        [lines addObject:[NSString stringWithFormat:
+            @"  be mat chu: %@ dai %lu font %.0f duong %@",
+            className, (unsigned long)[label.text length],
+            (double)label.font.pointSize,
+            [path componentsJoinedByString:@">"]]];
+    }
+    CEDeepWalkLayer(view.layer, 0, lines);
+    if (depth < 16) {
+        for (UIView *subview in view.subviews) {
+            if (*nodeCount >= 500 || [lines count] >= 160) break;
+            CEDeepWalkView(subview, depth + 1, path, lines, nodeCount);
+        }
+    }
+    [path removeLastObject];
+}
+
+static void CEProbeDeepWalkCellIfNeeded(UIView *cell) {
+    CEEnsureState();
+    UIView *ancestor = cell;
+    BOOL inMessageList = NO;
+    for (int level = 0; ancestor && level < 20; level++) {
+        if ([NSStringFromClass([ancestor class]) isEqualToString:@"MSGMessageListCollectionView"]) {
+            inMessageList = YES;
+            break;
+        }
+        ancestor = ancestor.superview;
+    }
+    if (!inMessageList) return;
+    NSString *cellClass = NSStringFromClass([cell class]);
+    if (!cellClass) return;
+    NSUInteger seen = [gCEDeepWalkCounts[cellClass] unsignedLongValue];
+    if (seen >= 3) return;
+    gCEDeepWalkCounts[cellClass] = @(seen + 1);
+    NSMutableArray *lines = [[NSMutableArray alloc] init];
+    [lines addObject:[NSString stringWithFormat:@"do sau cell: %@ (lan %lu/3, cao %.0f)",
+                      cellClass, (unsigned long)(seen + 1),
+                      (double)cell.bounds.size.height]];
+    NSMutableArray *path = [[NSMutableArray alloc] init];
+    NSUInteger nodeCount = 0;
+    CEDeepWalkView(cell, 0, path, lines, &nodeCount);
+    [lines addObject:[NSString stringWithFormat:@"do sau cell: %@ — tong %lu nut",
+                      cellClass, (unsigned long)nodeCount]];
+    CEWriteLogLines(lines);
+}
+
+// Thu thap cac UITableView trong mot cay view (dump menu an giu, 1.0.7).
+static void CECollectTables(UIView *view, NSInteger depth, NSMutableArray *tables) {
+    if (!view || depth > 12 || [tables count] >= 6) return;
+    if ([view isKindOfClass:[UITableView class]]) {
+        [tables addObject:view];
+    }
+    for (UIView *subview in view.subviews) {
+        if ([tables count] >= 6) break;
+        CECollectTables(subview, depth + 1, tables);
+    }
+}
+
+// Dem/ghi cac nhan chu + nut bam trong mot view (dump o menu, 1.0.7) —
+// chi ghi lop class va DO DAI chu/tieu de, khong ghi noi dung.
+static void CECountLabelsInView(UIView *view, NSInteger depth, NSUInteger *count,
+                                NSMutableArray *lines) {
+    if (!view || depth > 6 || [lines count] >= 200) return;
+    if ([view isKindOfClass:[UILabel class]]) {
+        UILabel *label = (UILabel *)view;
+        *count += 1;
+        [lines addObject:[NSString stringWithFormat:@"do menu: nhan %@ dai %lu",
+                          NSStringFromClass([view class]),
+                          (unsigned long)[label.text length]]];
+    } else if ([view isKindOfClass:[UIButton class]]) {
+        UIButton *button = (UIButton *)view;
+        [lines addObject:[NSString stringWithFormat:@"do menu: nut %@ tieu de dai %lu",
+                          NSStringFromClass([view class]),
+                          (unsigned long)[button.currentTitle length]]];
+    }
+    for (UIView *subview in view.subviews) {
+        if ([lines count] >= 200) break;
+        CECountLabelsInView(subview, depth + 1, count, lines);
+    }
+}
+
+@implementation CEProbeHelper
+
++ (instancetype)sharedHandler {
+    static CEProbeHelper *handler = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        handler = [[CEProbeHelper alloc] init];
+    });
+    return handler;
+}
+
+// Dump cau truc menu an giu goc cua Messenger (1.0.7): bang nao,
+// dataSource nao, bao nhieu muc/hang, lop o + do dai nhan trong o.
+- (void)dumpOverlayNow:(UIViewController *)controller {
+    if (!controller || !controller.view || !controller.view.window) {
+        CEWriteLogLine(@"do menu: overlay da dong truoc khi dump");
+        return;
+    }
+    NSMutableArray *lines = [[NSMutableArray alloc] init];
+    [lines addObject:@"do menu: bat dau dump MSGMessageLongPressOverlay"];
+    NSMutableArray *tables = [[NSMutableArray alloc] init];
+    CECollectTables(controller.view, 0, tables);
+    [lines addObject:[NSString stringWithFormat:@"do menu: tim thay %lu bang",
+                      (unsigned long)[tables count]]];
+    for (UITableView *table in tables) {
+        id dataSource = table.dataSource;
+        [lines addObject:[NSString stringWithFormat:@"do menu: bang %@ dataSource=%@",
+                          NSStringFromClass([table class]),
+                          dataSource ? NSStringFromClass([dataSource class]) : @"(nil)"]];
+        @try {
+            NSInteger sections = 1;
+            if (dataSource && [dataSource respondsToSelector:@selector(numberOfSectionsInTableView:)]) {
+                sections = [dataSource numberOfSectionsInTableView:table];
+            }
+            for (NSInteger section = 0; section < sections && section < 4; section++) {
+                NSInteger rows = 0;
+                if (dataSource && [dataSource respondsToSelector:@selector(tableView:numberOfRowsInSection:)]) {
+                    rows = [dataSource tableView:table numberOfRowsInSection:section];
+                }
+                [lines addObject:[NSString stringWithFormat:@"do menu: muc %ld co %ld hang",
+                                  (long)section, (long)rows]];
+            }
+        } @catch (NSException *exception) {
+            [lines addObject:@"do menu: doc dataSource vang loi"];
+        }
+        for (UITableViewCell *cell in table.visibleCells) {
+            NSMutableString *cellLine = [[NSMutableString alloc] initWithFormat:
+                @"do menu: o %@ reuse=%@", NSStringFromClass([cell class]),
+                cell.reuseIdentifier ? cell.reuseIdentifier : @"(nil)"];
+            if (cell.textLabel) {
+                [cellLine appendFormat:@" textLabel dai %lu",
+                 (unsigned long)[cell.textLabel.text length]];
+            }
+            [lines addObject:cellLine];
+            NSUInteger labelCount = 0;
+            CECountLabelsInView(cell, 0, &labelCount, lines);
+        }
+    }
+    CEWriteLogLines(lines);
+}
+
+@end
+
+// ---------------------------------------------------------------------------
 // Gan cu chi an giu vao moi UILabel trong mot cay view (dung cho cell vua
 // vao cua so). Ham de quy THUONG (khong block tu tham chieu — bai hoc
 // LiquidGlassBar), gioi han sau 12 tang / 200 nut. CHI goi o luong chinh
@@ -741,12 +935,37 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 }
 
 - (void)handleLongPress:(UILongPressGestureRecognizer *)recognizer {
+    // Chan doan 1.0.7: ghi moi lan handler duoc goi (10 lan dau + moi
+    // lan Began): state, lop nhan, do dai chu, lop cell chua nhan.
+    UILabel *diagLabel = [recognizer.view isKindOfClass:[UILabel class]]
+        ? (UILabel *)recognizer.view : nil;
+    gCEGestureFireCount += 1;
+    if (gCEGestureFireCount <= 10 || recognizer.state == UIGestureRecognizerStateBegan) {
+        NSString *cellClass = @"(khong trong cell)";
+        UIView *ancestor = recognizer.view;
+        for (int level = 0; ancestor && level < 16; level++) {
+            if ([ancestor isKindOfClass:[UITableViewCell class]] ||
+                [ancestor isKindOfClass:[UICollectionViewCell class]]) {
+                cellClass = NSStringFromClass([ancestor class]);
+                break;
+            }
+            ancestor = ancestor.superview;
+        }
+        CEWriteLogLine([NSString stringWithFormat:
+            @"edit-do: cu chi goi lan %lu, state=%ld, nhan=%@ dai %lu, cell=%@",
+            (unsigned long)gCEGestureFireCount, (long)recognizer.state,
+            diagLabel ? NSStringFromClass([diagLabel class]) : @"(khong phai UILabel)",
+            (unsigned long)(diagLabel ? [diagLabel.text length] : 0), cellClass]);
+    }
     if (recognizer.state != UIGestureRecognizerStateBegan) return;
     UIView *view = recognizer.view;
     if (![view isKindOfClass:[UILabel class]]) return;
     UILabel *label = (UILabel *)view;
     UIWindow *window = label.window;
-    if (!window) return;
+    if (!window) {
+        CEWriteLogLine(@"edit-do: handler dung — nhan khong con cua so");
+        return;
+    }
 
     // Tim view controller tren cung de trinh bay bang sua.
     UIViewController *presenter = window.rootViewController;
@@ -772,7 +991,10 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
         }
     }
     [gCELock unlock];
-    if ([original length] == 0) return;
+    if ([original length] == 0) {
+        CEWriteLogLine(@"edit-do: handler dung — chu goc rong");
+        return;
+    }
 
     CEEditorViewController *editor =
         [[CEEditorViewController alloc] initWithLabel:label
@@ -1247,7 +1469,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.6-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.7-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -1419,6 +1641,12 @@ static void CEInstallBadgeIfNeeded(void) {
         [gCELock unlock];
         if (!firstTime) return;
         CEWriteLogLine([NSString stringWithFormat:@"VC hien: %@", className]);
+        if (gCEIsMessenger &&
+            [className isEqualToString:@"MSGMessageLongPressOverlayViewController"]) {
+            [[CEProbeHelper sharedHandler] performSelector:@selector(dumpOverlayNow:)
+                                                withObject:controller
+                                                afterDelay:0.4];
+        }
         if (CEVCNameIsInteresting(className)) {
             UIView *rootView = controller.view;
             if (rootView) {
@@ -1516,12 +1744,15 @@ static void CEInstallBadgeIfNeeded(void) {
 
 - (void)didMoveToWindow {
     %orig;
-    if (!gCEEditEnabled || ![NSThread isMainThread]) return;
+    if (![NSThread isMainThread]) return;
     @try {
         UIView *cellView = (UIView *)self;
         if (!cellView.window) return;
-        NSUInteger nodeCount = 0;
-        CEAttachGesturesInView(cellView, 0, &nodeCount);
+        if (gCEIsMessenger) CEProbeDeepWalkCellIfNeeded(cellView);
+        if (gCEEditEnabled) {
+            NSUInteger nodeCount = 0;
+            CEAttachGesturesInView(cellView, 0, &nodeCount);
+        }
     } @catch (NSException *exception) {
     }
 }
@@ -1532,12 +1763,15 @@ static void CEInstallBadgeIfNeeded(void) {
 
 - (void)didMoveToWindow {
     %orig;
-    if (!gCEEditEnabled || ![NSThread isMainThread]) return;
+    if (![NSThread isMainThread]) return;
     @try {
         UIView *cellView = (UIView *)self;
         if (!cellView.window) return;
-        NSUInteger nodeCount = 0;
-        CEAttachGesturesInView(cellView, 0, &nodeCount);
+        if (gCEIsMessenger) CEProbeDeepWalkCellIfNeeded(cellView);
+        if (gCEEditEnabled) {
+            NSUInteger nodeCount = 0;
+            CEAttachGesturesInView(cellView, 0, &nodeCount);
+        }
     } @catch (NSException *exception) {
     }
 }
@@ -1663,7 +1897,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.6 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.7 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

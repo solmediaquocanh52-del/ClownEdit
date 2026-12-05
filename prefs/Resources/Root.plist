@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.6: sửa khâu gắn nút tròn trong app — bản cũ gắn hụt ở Messenger mà không để lại dấu vết nào trong log (không có cửa sổ thì im, app thay cửa sổ giữa chừng là nút chết theo, lỗi bị nuốt sạch). Bản này chọn cửa sổ kỹ hơn, tự gắn lại khi app thay cửa sổ, thử lại mỗi khi app quay lại màn hình, và ghi log từng kết quả gắn. Kèm nền 1.0.5: module đọc cài đặt THẲNG từ file phía jailbreak (/var/jb/var/mobile/Library/Preferences) thay vì đọc qua kênh hệ thống (kênh đó từ trong app chỉ thấy thư mục trống nên công tắc từng luôn ra mặc định); bảng trong app có dòng Nguồn cài đặt để đối chiếu, Messenger có công tắc sửa ngay trong bảng, kho bản sửa nằm trong chính app. Trang Trạng thái module phía Cài đặt vẫn mù như cũ (kênh ghi từ trong app bị chặn) — cứ xem bảng trong app.</string>
+			<string>Bản 1.0.7 là bản DÒ RIÊNG TRONG ĐOẠN CHAT của Messenger: bản 1.0.6 đã chứng minh nút tròn hiện tốt trong Messenger và công tắc đọc đúng, nhưng ấn giữ trong đoạn chat chỉ mở menu gốc của Messenger — bong bóng là cell LightSpeed, chữ không nằm ở nhãn thường như giả định ban đầu. Bản này đi sâu vào ruột cell bong bóng để tìm bề mặt chữ thật, ghi lại cử chỉ ấn giữ có nổ không và dump cấu trúc menu ấn giữ gốc để bản sau chêm mục Sửa hiển thị vào đúng chỗ. Các app khác và cơ chế cũ giữ nguyên.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.6 — gắn nút tròn viết lại (tự gắn lại khi app thay cửa sổ, ghi log từng lần gắn) trên nền 1.0.5: đọc cài đặt thẳng từ file phía jailbreak + kho bản sửa trong app + công tắc sửa trong bảng Messenger + quét ghi dồn từng đợt. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên selector, độ dài và số đếm. Mã Tin nhắn (iMessage) com.apple.MobileSMS là mã ỨNG VIÊN, chưa kiểm chứng trên máy thật. Sau khi đổi công tắc trong Cài đặt, mở lại hẳn app đích thì module mới nạp theo trạng thái mới; công tắc trong bảng Messenger thì ăn ngay không cần mở lại.</string>
+			<string>ClownEdit 1.0.7 — bản dò trong đoạn chat Messenger (đi sâu ruột cell bong bóng tìm bề mặt chữ, dump menu ấn giữ gốc) trên nền 1.0.6: nút tròn tự gắn lại + đọc cài đặt thẳng từ file + kho bản sửa trong app. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên selector, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.6</string>
+			<string>ClownEdit 1.0.7</string>
 		</dict>
 	</array>
 </dict>
