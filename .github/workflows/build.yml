@@ -57,5 +57,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ClownEdit-1.0.8-${{ matrix.name }}
+          name: ClownEdit-1.0.9-${{ matrix.name }}
           path: packages/*.deb

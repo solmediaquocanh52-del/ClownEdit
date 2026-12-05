@@ -1,8 +1,39 @@
-# ClownEdit 1.0.8 — Dò sâu overlay Messenger
+# ClownEdit 1.0.9 — Module sửa thật cho Messenger
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.9 thay đổi gì so với 1.0.8
+
+Test 1.0.8 trên máy (log bảng xuất 2026-12-05 19:05) trả lời nốt hai
+câu hỏi cuối: **chữ bong bóng là MDSLabel font 17** ở đường
+MSGMessageRowCell > … > MSGMessageBodyView > MDSLabel (chỉ bắt được ở
+vòng dò trễ 0,6 giây), và **overlay ấn giữ giữ thẳng tin nhắn bị ấn**
+qua _messageRowCell (cell thật), _messageRow (model),
+_messageContentView; MSGContextMenu giữ _menuItems/_menuView/_delegate.
+
+1.0.9 viết module sửa thật từ hai dữ kiện đó:
+
+- **Chêm hàng vào menu gốc**: móc dataSource của MSGContextMenu, cộng
+  1 hàng "Sửa hiển thị" vào cuối mục 0 (kèm móc chiều cao hàng để
+  tránh đụng mảng items của họ ở hàng thừa).
+- **Bắt chạm hai đường**: MSGContextMenu tự làm delegate thì hook
+  Logos bắt; delegate là lớp khác thì swizzle IMP của
+  tableView:didSelectRowAtIndexPath: trên đúng lớp delegate đó
+  (runtime, ghi log, mỗi lớp một lần).
+- **Mở bảng sửa đúng tin nhắn**: đọc _messageContentView /
+  _messageRowCell từ overlay, tìm MDSLabel trong MSGMessageBodyView,
+  lấy chữ đang hiện làm gốc (tra ngược kho nếu đang là bản sửa), trình
+  bày bảng sửa quen thuộc từ chính overlay. Lưu xong bảng sửa tự gắn
+  lại chữ mới cho nhãn.
+- **Áp bản sửa khi cuộn**: cell MSGMessageRowCell vào cửa sổ được hẹn
+  0,35 giây sau đó áp kho bản sửa lên mọi UILabel trong
+  MSGMessageBodyView — bổ sung cho hook UILabel sẵn có (phòng khi
+  MDSLabel ghi đè setText).
+- Dump overlay của 1.0.8 được bổ sung: lớp delegate của bảng menu,
+  MSGContextMenu có tự làm didSelect không, bố cục lớp của
+  MSGMessageRow (dự phòng cho khoá sửa theo định danh tin nhắn sau này).
 
 ## 1.0.8 thay đổi gì so với 1.0.7
 
