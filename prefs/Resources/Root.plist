@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.9 là MODULE SỬA THẬT cho Messenger: hai vòng dò đã chốt chữ bong bóng là MDSLabel cỡ 17 trong MSGMessageBodyView của MSGMessageRowCell, và overlay ấn giữ giữ thẳng cell + model của tin nhắn bị ấn. Bản này chêm thêm hàng Sửa hiển thị vào cuối nhóm đầu của menu ấn giữ gốc của Messenger; chạm vào đó sẽ mở bảng sửa quen thuộc với đúng chữ gốc của tin nhắn bị ấn, lưu xong bong bóng đổi ngay và các cell khác tự áp bản sửa khi cuộn tới. Các app khác và các vòng dò giữ nguyên làm kênh chẩn đoán.</string>
+			<string>Bản 1.0.10 sửa vụ VĂNG khi ấn giữ của 1.0.9: cả ba thứ 1.0.9 thêm vào đúng đường ấn giữ đều bị cắt — hook chêm hàng vào menu của MSGContextMenu, swizzle hàm chọn hàng trên delegate, và dump thêm ở overlay — vì một trong số chúng làm Messenger văng ngay khi menu mở. Điểm vào sửa đổi thành NÚT NỔI Sửa hiển thị: chỉ xuất hiện khi menu ấn giữ đang mở (gắn vào chính overlay, tự biến mất khi overlay đóng), không đụng vào bất kỳ cơ chế nào của Messenger. Chạm nút sẽ đọc đúng tin nhắn bị ấn giữ, mở bảng sửa quen thuộc; lưu xong bong bóng đổi và các cell tự áp bản sửa khi cuộn tới. Các app khác giữ nguyên.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.9 — module sửa thật cho Messenger qua menu ấn giữ gốc (hàng Sửa hiển thị chêm vào menu của MSGContextMenu, bảng sửa mở từ overlay với đúng tin nhắn bị ấn, áp bản sửa theo nhịp trễ khi cell hiện) trên nền các vòng dò 1.0.7/1.0.8. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.10 — sửa vang khi ấn giữ của 1.0.9: bỏ chêm hàng menu + swizzle + dump phụ, điểm vào sửa là nút nổi Sửa hiển thị chỉ hiện khi overlay ấn giữ mở, đọc tin nhắn từ overlay và mở bảng sửa sau khi overlay đóng. Facebook/TikTok dùng giao diện kiểu thành phần nên có thể không có nhãn chữ thường; cứ Dò ngay trong từng app rồi xuất log trong bảng của app đó gửi lại để làm module sửa riêng cho từng app. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.9</string>
+			<string>ClownEdit 1.0.10</string>
 		</dict>
 	</array>
 </dict>

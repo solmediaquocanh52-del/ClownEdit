@@ -1,33 +1,23 @@
-// ClownEdit 1.0.9 — MODULE SUA THAT cho Messenger (qua menu an giu goc).
+// ClownEdit 1.0.10 — SUA VANG khi an giu: bo chem menu, vao bang nut noi.
 //
-// Ket qua 1.0.8 tren may anh (log 19:05) — HAI DU KIEN CUOI CUNG:
-// (1) Chu bong bong = MDSLabel (con cua UILabel), font 17, duong
-// MSGMessageRowCell>...>MSGMessageBodyView>MDSLabel — chi bat duoc o
-// vong do TRE 0.6s vi noi dung LightSpeed dung sau khi cell hien.
-// (2) Overlay an giu giu thang tin nhan bi an: _messageRowCell (cell
-// that), _messageRow (model), _messageContentView (view noi dung da
-// duoc overlay nhac sang), _msgContextMenu. MSGContextMenu giu
-// _menuItems, _menuView, _delegate.
+// 1.0.9 tren may anh: module chay (cong tac dung het), NHUNG an giu
+// trong doan chat la VANG Messenger. Ba thu 1.0.9 them vao dung duong
+// an giu deu bi nghi: (a) moc heightForRowAtIndexPath tren MSGContext-
+// Menu — neu lop khong cai san method nay thi viec moc co the lam
+// UITableView goi vao %orig khong ton tai; (b) tra numberOfRows +1
+// trong khi code noi bo cua Messenger co the lap theo so do tren mang
+// _menuItems chi co 4 phan tu; (c) swizzle didSelect tren lop delegate
+// + dump bo cuc MSGMessageRow o dump overlay.
 //
-// 1.0.9 viet module sua that theo dung hai du kien do:
-// - Moc dataSource cua MSGContextMenu: cong 1 hang "Sua hien thi" vao
-//   cuoi muc 0 cua menu goc. Chieu cao hang cung moc (neu lop co cai)
-//   de tranh dung items[] cua ho o hang thua.
-// - Cham hang do: neu MSGContextMenu tu la delegate thi hook Logos
-//   bat; neu delegate la lop khac thi swizzle IMP cua
-//   tableView:didSelectRowAtIndexPath: tren DUNG lop delegate do
-//   (runtime, co ghi log, chi 1 lop). Ca hai duong deu ve
-//   CEHandleEditMenuTap.
-// - CEHandleEditMenuTap doc _messageContentView/_messageRowCell tu
-//   overlay, tim MDSLabel trong MSGMessageBodyView, lay chu dang hien
-//   lam goc (tra nguoc kho neu dang la ban sua), mo bang sua quen
-//   thuoc TRINH BAY TU overlay. Luu xong bang sua tu gan lai chu cho
-//   nhan (co che san co).
-// - Ap ban sua khi cuon: cell MSGMessageRowCell vao cua so duoc hen
-//   0.35s sau do ap kho ban sua len moi UILabel trong MSGMessageBodyView
-//   (bo sung cho hook UILabel setText/setAttributedText san co).
-// Giu nguyen cac vong do 1.0.7/1.0.8 lam kenh chan doan. Log KHONG
-// chua noi dung tin nhan.
+// 1.0.10 cat ca ba: bo han hook MSGContextMenu, bo swizzle, bo dump
+// messageRow. Diem vao sua doi thanh NUT NOI "Sua hien thi" chi hien
+// khi overlay an giu dang mo (gan vao view cua overlay, tu bien mat
+// khi overlay dong) — khong dong vao bat ky co che nao cua Messenger.
+// Cham nut: doc nhan bong bong tu _messageContentView/_messageRowCell
+// cua overlay (duong doc da chung minh), dung bang sua, cho overlay
+// dong xong 0.35s roi trinh bay bang sua tu controller tren cung.
+// Phan con lai (bang sua, kho ban sua, ap sua tre theo cell, cac vong
+// do) giu nguyen. Log KHONG chua noi dung tin nhan.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -46,7 +36,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.9";
+static NSString * const CETweakVersion = @"1.0.10";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -83,8 +73,9 @@ static id CEIvarValue(id object, const char *ivarName);
 static UILabel *CEFindBubbleLabel(UIView *view);
 static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *presenter,
                                        NSString *source);
-static void CEHandleEditMenuTap(void);
-static void CESwizzleMenuDelegateIfNeeded(id delegateInstance);
+static CEEditorViewController *CEBuildEditorForBubbleLabel(UILabel *label, NSString *source);
+static void CEInstallEditPillIfNeeded(UIViewController *overlay);
+static UIWindow *CEKeyWindow(void);
 static BOOL CEApplyStoredEditToLabel(UILabel *label);
 static void CEApplyEditsInBodyViews(UIView *view, BOOL inBody, NSUInteger *applied);
 static UIWindow *CEKeyWindow(void);
@@ -111,6 +102,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 - (void)dumpOverlayNow:(UIViewController *)controller;
 - (void)delayedRewalkCell:(UIView *)cell;
 - (void)applyEditsDelayed:(UIView *)cell;
+- (void)editPillTapped;
 @end
 
 @interface CEEditGestureHandler : NSObject
@@ -172,14 +164,8 @@ static NSMutableDictionary *gCEDeepWalkCounts = nil;  // lop cell -> so cell da 
 static NSUInteger gCEGestureFireCount = 0;            // so lan handler cu chi duoc goi (1.0.7)
 static NSMutableDictionary *gCEDeepWalkLateCounts = nil;  // lop cell -> so cell da do TRE (1.0.8)
 static BOOL gCEDeepWalkMarkCandidates = NO;  // bat: danh dau nhan font >= 15 (1.0.8)
-// Trang thai module sua qua menu (1.0.9)
+// Trang thai module sua (1.0.9, don gian hoa o 1.0.10)
 static __weak UIViewController *gCECurrentOverlay = nil;  // overlay an giu dang mo
-static __weak UITableView *gCEMenuTable = nil;            // bang menu cua lan chem gan nhat
-static NSIndexPath *gCEExtraIndexPath = nil;              // vi tri hang "Sua hien thi"
-static NSInteger gCEMenuOrigRowCount = -1;                // so hang goc cua muc 0
-static NSUInteger gCEMenuRowsLogCount = 0;
-static IMP gCEOrigDidSelectIMP = NULL;                    // IMP goc cua delegate (duong swizzle)
-static Class gCESwizzledDelegateClass = Nil;
 static NSMutableArray *gCELogBuffer = nil;   // log RAM — kenh chac chan, bang trong app doc thang
 static BOOL gCEMasterOn = NO;                // gia tri cong tac DOC DUOC luc nap (cho bang bao lai)
 static BOOL gCEAppOn = NO;
@@ -859,14 +845,14 @@ static UILabel *CEFindBubbleLabel(UIView *view) {
     return nil;
 }
 
-// Mo bang sua cho mot nhan bong bong (dung chung cho duong menu 1.0.9
-// va duong cu chi cu): giai quyet chu goc bang tra nguoc kho ban sua.
-static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *presenter,
-                                       NSString *source) {
-    if (!label || !presenter) {
+// Dung bang sua cho mot nhan bong bong: giai quyet chu goc bang tra
+// nguoc kho ban sua (chu dang hien la ban sua thi goc la khoa cua no).
+// Tra nil neu khong dung duoc. Dung chung cho moi duong vao.
+static CEEditorViewController *CEBuildEditorForBubbleLabel(UILabel *label, NSString *source) {
+    if (!label) {
         CEWriteLogLine([NSString stringWithFormat:
-            @"menu-sua: mo bang sua that bai (nguon %@) — thieu nhan hoac presenter", source]);
-        return;
+            @"sua: dung bang sua that bai (nguon %@) — khong co nhan", source]);
+        return nil;
     }
     NSString *displayed = label.text ? label.text : @"";
     NSString *original = displayed;
@@ -882,8 +868,8 @@ static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *present
     [gCELock unlock];
     if ([original length] == 0) {
         CEWriteLogLine([NSString stringWithFormat:
-            @"menu-sua: dung — chu goc rong (nguon %@)", source]);
-        return;
+            @"sua: dung — chu goc rong (nguon %@)", source]);
+        return nil;
     }
     CEEditorViewController *editor =
         [[CEEditorViewController alloc] initWithLabel:label
@@ -891,90 +877,27 @@ static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *present
                                           currentText:displayed
                                              isEdited:isEdited];
     editor.modalPresentationStyle = UIModalPresentationPageSheet;
-    [presenter presentViewController:editor animated:YES completion:nil];
     CEWriteLogLine([NSString stringWithFormat:
-        @"menu-sua: mo bang sua (nguon %@), goc dai %lu, da sua=%d",
+        @"sua: da dung bang sua (nguon %@), goc dai %lu, da sua=%d",
         source, (unsigned long)[original length], isEdited ? 1 : 0]);
+    return editor;
 }
 
-// Xu ly khi nguoi dung cham hang "Sua hien thi": doc tin nhan bi an giu
-// tu overlay dang mo, tim nhan bong bong, mo bang sua tu overlay.
-static void CEHandleEditMenuTap(void) {
-    UIViewController *overlay = gCECurrentOverlay;
-    if (!overlay) {
-        CEWriteLogLine(@"menu-sua: cham hang Sua nhung khong con overlay");
-        return;
-    }
-    id contentView = CEIvarValue(overlay, "_messageContentView");
-    id rowCell = CEIvarValue(overlay, "_messageRowCell");
-    UILabel *label = nil;
-    if ([contentView isKindOfClass:[UIView class]]) {
-        label = CEFindBubbleLabel((UIView *)contentView);
-    }
-    if (!label && [rowCell isKindOfClass:[UIView class]]) {
-        label = CEFindBubbleLabel((UIView *)rowCell);
-    }
-    if (!label) {
-        CEWriteLogLine(@"menu-sua: khong tim thay nhan bong bong trong overlay");
-        return;
-    }
-    CEWriteLogLine([NSString stringWithFormat:
-        @"menu-sua: tim thay nhan bong bong %@ dai %lu trong overlay",
-        NSStringFromClass([label class]), (unsigned long)[label.text length]]);
-    CEOpenEditorForBubbleLabel(label, overlay, @"menu");
-}
-
-// IMP thay the cho tableView:didSelectRowAtIndexPath: tren lop
-// delegate that (khi delegate KHONG phai MSGContextMenu): chi chan
-// dung hang cua minh, con lai goi IMP goc.
-static void CEHookedDidSelect(id self, SEL _cmd, UITableView *tableView,
-                              NSIndexPath *indexPath) {
-    if (gCEEditEnabled && gCEMenuTable && tableView == gCEMenuTable &&
-        gCEExtraIndexPath && indexPath.section == gCEExtraIndexPath.section &&
-        indexPath.row == gCEExtraIndexPath.row) {
-        [tableView deselectRowAtIndexPath:indexPath animated:YES];
-        CEWriteLogLine(@"menu-sua: cham hang Sua (qua swizzle delegate)");
-        CEHandleEditMenuTap();
-        return;
-    }
-    if (gCEOrigDidSelectIMP) {
-        ((void (*)(id, SEL, UITableView *, NSIndexPath *))gCEOrigDidSelectIMP)(
-            self, _cmd, tableView, indexPath);
-    }
-}
-
-// Swizzle didSelect tren lop cua delegate neu can (moi lop 1 lan).
-// MSGContextMenu thi de hook Logos lo (bo qua o day). Dung mau runtime
-// an toan: lop thua huong thi class_addMethod (IMP goc lay tu cha),
-// lop tu dinh nghia thi method_setImplementation.
-static void CESwizzleMenuDelegateIfNeeded(id delegateInstance) {
-    if (!delegateInstance) return;
-    Class cls = [delegateInstance class];
-    if (!cls) return;
-    if (cls == objc_getClass("MSGContextMenu")) return;
-    if (gCESwizzledDelegateClass == cls) return;
-    SEL selector = @selector(tableView:didSelectRowAtIndexPath:);
-    Method method = class_getInstanceMethod(cls, selector);
-    if (!method) {
+// Mo bang sua ngay tu mot presenter (duong cu chi cu).
+static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *presenter,
+                                       NSString *source) {
+    if (!presenter) {
         CEWriteLogLine([NSString stringWithFormat:
-            @"menu-sua: delegate %@ khong co didSelect — khong swizzle duoc",
-            NSStringFromClass(cls)]);
+            @"sua: mo bang sua that bai (nguon %@) — khong co presenter", source]);
         return;
     }
-    IMP original = method_getImplementation(method);
-    const char *types = method_getTypeEncoding(method);
-    if (!types) types = "v@:@@";
-    BOOL added = class_addMethod(cls, selector, (IMP)CEHookedDidSelect, types);
-    if (added) {
-        gCEOrigDidSelectIMP = original;
-    } else {
-        gCEOrigDidSelectIMP = method_setImplementation(method, (IMP)CEHookedDidSelect);
-    }
-    gCESwizzledDelegateClass = cls;
-    CEWriteLogLine([NSString stringWithFormat:
-        @"menu-sua: da swizzle didSelect tren delegate %@ (them moi=%d)",
-        NSStringFromClass(cls), added ? 1 : 0]);
+    CEEditorViewController *editor = CEBuildEditorForBubbleLabel(label, source);
+    if (!editor) return;
+    [presenter presentViewController:editor animated:YES completion:nil];
 }
+
+// (1.0.10: da bo CEHandleEditMenuTap + swizzle didSelect — xem tieu de
+// file. Diem vao sua nay la nut noi editPillTapped trong CEProbeHelper.)
 
 // Ap mot ban sua trong kho len mot nhan (neu chu dang hien la khoa).
 // Tra YES neu da thay. Dung lai dung logic cua hook UILabel.
@@ -1013,6 +936,37 @@ static void CEApplyEditsInBodyViews(UIView *view, BOOL inBody, NSUInteger *appli
     for (UIView *subview in view.subviews) {
         CEApplyEditsInBodyViews(subview, nowInBody, applied);
     }
+}
+
+// Gan nut noi "Sua hien thi" vao view cua overlay an giu (1.0.10).
+// Nut la UIButton cua rieng minh, nam tren cung cua overlay, chi ton
+// tai khi overlay mo — khong dong vao menu/gesture cua Messenger.
+static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
+    if (!gCEEditEnabled || !overlay || !overlay.view) return;
+    if ([overlay.view viewWithTag:771202]) return;
+    UIButton *pill = [UIButton buttonWithType:UIButtonTypeCustom];
+    pill.tag = 771202;
+    pill.backgroundColor = [UIColor systemBlueColor];
+    pill.layer.cornerRadius = 23.0;
+    pill.layer.shadowColor = [UIColor blackColor].CGColor;
+    pill.layer.shadowOpacity = 0.3;
+    pill.layer.shadowRadius = 6.0;
+    pill.layer.shadowOffset = CGSizeMake(0.0, 2.0);
+    [pill setTitle:@"Sửa hiển thị" forState:UIControlStateNormal];
+    [pill setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    pill.titleLabel.font = [UIFont boldSystemFontOfSize:16.0];
+    [pill addTarget:[CEProbeHelper sharedHandler] action:@selector(editPillTapped)
+        forControlEvents:UIControlEventTouchUpInside];
+    pill.translatesAutoresizingMaskIntoConstraints = NO;
+    [overlay.view addSubview:pill];
+    UILayoutGuide *safe = overlay.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [pill.centerXAnchor constraintEqualToAnchor:overlay.view.centerXAnchor],
+        [pill.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-14.0],
+        [pill.widthAnchor constraintEqualToConstant:190.0],
+        [pill.heightAnchor constraintEqualToConstant:46.0],
+    ]];
+    CEWriteLogLine(@"nut-sua: da hien nut 'Sua hien thi' noi trong overlay");
 }
 
 @implementation CEProbeHelper
@@ -1079,9 +1033,8 @@ static void CEApplyEditsInBodyViews(UIView *view, BOOL inBody, NSUInteger *appli
         UITableView *firstTable = tables[0];
         CEDumpClassLayout(controller, @"overlay", lines);
         CEDumpClassLayout(firstTable.dataSource, @"menu", lines);
-        // 1.0.9: delegate cua bang menu la ai, MSGContextMenu co tu lam
-        // didSelect khong, va bo cuc lop cua MSGMessageRow (du phong
-        // cho khoa sua theo dinh danh tin nhan o ban sau).
+        // Delegate cua bang menu la ai + MSGContextMenu co tu lam
+        // didSelect khong (chi ghi log chan doan).
         id menuDelegate = firstTable.delegate;
         [lines addObject:[NSString stringWithFormat:@"do lop: delegate cua bang menu: %@",
                           menuDelegate ? NSStringFromClass([menuDelegate class]) : @"(nil)"]];
@@ -1089,9 +1042,8 @@ static void CEApplyEditsInBodyViews(UIView *view, BOOL inBody, NSUInteger *appli
                           (firstTable.dataSource &&
                            [firstTable.dataSource respondsToSelector:
                                @selector(tableView:didSelectRowAtIndexPath:)]) ? 1 : 0]];
-        CESwizzleMenuDelegateIfNeeded(menuDelegate);
-        id messageRow = CEIvarValue(controller, "_messageRow");
-        if (messageRow) CEDumpClassLayout(messageRow, @"messageRow", lines);
+        // 1.0.10: chi ghi nhan thong tin delegate (doc thuan) — khong
+        // con swizzle, khong dump messageRow (cat cung dot vang 1.0.9).
     }
     NSMutableArray *scrolls = [[NSMutableArray alloc] init];
     CECollectScrollViews(controller.view, 0, scrolls);
@@ -1156,6 +1108,51 @@ static void CEApplyEditsInBodyViews(UIView *view, BOOL inBody, NSUInteger *appli
                 (unsigned long)applied, NSStringFromClass([cell class])]);
         }
     }
+}
+
+// Cham nut noi "Sua hien thi" (1.0.10): doc nhan bong bong tu overlay,
+// dung bang sua, bo nut, cho overlay dong xong (0.35s) roi trinh bay
+// bang sua tu controller tren cung cua cua so chinh.
+- (void)editPillTapped {
+    UIViewController *overlay = gCECurrentOverlay;
+    if (!overlay) {
+        CEWriteLogLine(@"nut-sua: cham nut nhung khong con overlay");
+        return;
+    }
+    id contentView = CEIvarValue(overlay, "_messageContentView");
+    id rowCell = CEIvarValue(overlay, "_messageRowCell");
+    UILabel *label = nil;
+    if ([contentView isKindOfClass:[UIView class]]) {
+        label = CEFindBubbleLabel((UIView *)contentView);
+    }
+    if (!label && [rowCell isKindOfClass:[UIView class]]) {
+        label = CEFindBubbleLabel((UIView *)rowCell);
+    }
+    if (!label) {
+        CEWriteLogLine(@"nut-sua: khong tim thay nhan bong bong trong overlay");
+        return;
+    }
+    CEWriteLogLine([NSString stringWithFormat:
+        @"nut-sua: tim thay nhan bong bong %@ dai %lu trong overlay",
+        NSStringFromClass([label class]), (unsigned long)[label.text length]]);
+    CEEditorViewController *editor = CEBuildEditorForBubbleLabel(label, @"nut noi");
+    if (!editor) return;
+    UIView *pill = [overlay.view viewWithTag:771202];
+    if (pill) [pill removeFromSuperview];
+    CEWriteLogLine(@"nut-sua: cho overlay dong roi mo bang sua");
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        UIWindow *window = CEKeyWindow();
+        UIViewController *presenter = window ? window.rootViewController : nil;
+        while (presenter && presenter.presentedViewController) {
+            presenter = presenter.presentedViewController;
+        }
+        if (presenter) {
+            [presenter presentViewController:editor animated:YES completion:nil];
+        } else {
+            CEWriteLogLine(@"nut-sua: khong tim thay presenter de mo bang sua");
+        }
+    });
 }
 
 @end
@@ -1830,7 +1827,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.9-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.10-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2005,6 +2002,7 @@ static void CEInstallBadgeIfNeeded(void) {
         if (gCEIsMessenger &&
             [className isEqualToString:@"MSGMessageLongPressOverlayViewController"]) {
             gCECurrentOverlay = controller;
+            CEInstallEditPillIfNeeded(controller);
             [[CEProbeHelper sharedHandler] performSelector:@selector(dumpOverlayNow:)
                                                 withObject:controller
                                                 afterDelay:0.4];
@@ -2030,6 +2028,19 @@ static void CEInstallBadgeIfNeeded(void) {
         }
     } @catch (NSException *exception) {
         // Hook do: moi loi deu nuot, khong anh huong app dich.
+    }
+}
+
+- (void)viewDidDisappear:(BOOL)animated {
+    %orig;
+    @try {
+        if (gCEIsMessenger && gCECurrentOverlay &&
+            gCECurrentOverlay == (UIViewController *)self) {
+            UIView *pill = [((UIViewController *)self).view viewWithTag:771202];
+            if (pill) [pill removeFromSuperview];
+            gCECurrentOverlay = nil;
+        }
+    } @catch (NSException *exception) {
     }
 }
 
@@ -2209,82 +2220,8 @@ static void CEInstallBadgeIfNeeded(void) {
 
 %end
 
-// ---------------------------------------------------------------------------
-// HOOK: MSGContextMenu (1.0.9, CHI Messenger khi cong tac sua bat) —
-// chem hang "Sua hien thi" vao menu an giu goc. MSGContextMenu la
-// dataSource cua bang menu (da chung minh o log 1.0.7/1.0.8). Neu no
-// cung la delegate thi didSelect o day bat duoc; neu delegate la lop
-// khac thi duong swizzle runtime (CESwizzleMenuDelegateIfNeeded) lo.
-// ---------------------------------------------------------------------------
-%hook MSGContextMenu
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    NSInteger orig = %orig;
-    if (gCEEditEnabled && section == 0 && gCECurrentOverlay) {
-        gCEMenuOrigRowCount = orig;
-        if (gCEMenuRowsLogCount < 5) {
-            gCEMenuRowsLogCount += 1;
-            CEWriteLogLine([NSString stringWithFormat:
-                @"menu-sua: numberOfRows muc 0: goc %ld -> %ld (them hang Sua)",
-                (long)orig, (long)(orig + 1)]);
-        }
-        return orig + 1;
-    }
-    return orig;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (gCEEditEnabled && gCECurrentOverlay && indexPath.section == 0 &&
-        gCEMenuOrigRowCount >= 0 && indexPath.row == gCEMenuOrigRowCount) {
-        gCEMenuTable = tableView;
-        gCEExtraIndexPath = indexPath;
-        CESwizzleMenuDelegateIfNeeded(tableView.delegate);
-        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"context_menu_cell"];
-        if (!cell) {
-            Class cellClass = objc_getClass("MSGContextMenuTableViewCell");
-            @try {
-                if (cellClass) {
-                    cell = [[cellClass alloc] initWithStyle:UITableViewCellStyleDefault
-                                          reuseIdentifier:@"context_menu_cell"];
-                }
-            } @catch (NSException *exception) {
-                cell = nil;
-            }
-            if (!cell) {
-                cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-                                              reuseIdentifier:@"ce_edit_cell"];
-            }
-        }
-        cell.textLabel.text = @"Sửa hiển thị";
-        CEWriteLogLine([NSString stringWithFormat:
-            @"menu-sua: da chem hang 'Sua hien thi' (o %@, khung bang cao %.0f)",
-            NSStringFromClass([cell class]), (double)tableView.frame.size.height]);
-        return cell;
-    }
-    return %orig;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (gCEEditEnabled && gCEExtraIndexPath && indexPath.section == gCEExtraIndexPath.section &&
-        indexPath.row == gCEExtraIndexPath.row) {
-        return 44.0;
-    }
-    return %orig;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (gCEEditEnabled && gCEMenuTable && tableView == gCEMenuTable &&
-        gCEExtraIndexPath && indexPath.section == gCEExtraIndexPath.section &&
-        indexPath.row == gCEExtraIndexPath.row) {
-        [tableView deselectRowAtIndexPath:indexPath animated:YES];
-        CEWriteLogLine(@"menu-sua: cham hang Sua (qua MSGContextMenu didSelect)");
-        CEHandleEditMenuTap();
-        return;
-    }
-    %orig;
-}
-
-%end
+// (1.0.10: da bo han hook MSGContextMenu — mot trong cac nghi pham gay
+// vang khi an giu o 1.0.9. Diem vao sua la nut noi trong overlay.)
 
 // ---------------------------------------------------------------------------
 // Diem nap: chi chay trong 7 app dich (filter chan o plist, kiem tra lai
@@ -2343,7 +2280,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.9 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.10 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

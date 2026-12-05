@@ -1,8 +1,32 @@
-# ClownEdit 1.0.9 — Module sửa thật cho Messenger
+# ClownEdit 1.0.10 — Sửa văng ấn giữ: nút nổi thay chêm menu
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.10 thay đổi gì so với 1.0.9
+
+Test 1.0.9 trên máy: phiên đầu vô hiệu vì công tắc app Messenger đang
+TẮT (module nằm im, log ghi rõ); bật lại đúng công tắc thì **ấn giữ
+trong đoạn chat làm VĂNG Messenger**. Ba thứ 1.0.9 thêm vào đúng đường
+ấn giữ đều là nghi phạm: (a) móc heightForRowAtIndexPath trên
+MSGContextMenu — lớp có thể không cài sẵn method này, móc vào có thể
+làm bảng gọi %orig không tồn tại; (b) numberOfRows +1 trong khi code
+nội bộ của Messenger có thể lặp theo số đó trên mảng _menuItems chỉ
+có 4 phần tử; (c) swizzle didSelect trên lớp delegate + dump bố cục
+MSGMessageRow trong dump overlay.
+
+1.0.10 cắt cả ba và đổi điểm vào:
+
+- **Bỏ hẳn** hook MSGContextMenu, bỏ swizzle, bỏ dump messageRow.
+- **Nút nổi "Sửa hiển thị"**: chỉ xuất hiện khi overlay ấn giữ đang
+  mở (gắn vào view của overlay, dưới cùng màn hình, tự gỡ khi overlay
+  đóng) — không đụng vào menu/gesture/dữ liệu của Messenger.
+- Chạm nút: đọc nhãn bong bóng từ _messageContentView/_messageRowCell
+  của overlay (đường đọc đã chứng minh), dựng bảng sửa, chờ overlay
+  đóng 0,35 giây rồi trình bày bảng sửa từ controller trên cùng.
+- Giữ nguyên: bảng sửa + kho bản sửa, áp sửa trễ theo cell, các vòng
+  dò làm kênh chẩn đoán.
 
 ## 1.0.9 thay đổi gì so với 1.0.8
 
