@@ -1,14 +1,27 @@
-// ClownEdit 1.0.27 — bang sua: dua ca ba nut len thanh tren.
+// ClownEdit 1.0.28 — gom sua Messenger (duong va an toan) +
+// Facebook (nen den + co chu), theo log 1.0.27 va bao cao cua anh.
 //
-// Tin tot o 1.0.24 (anh bao 13:56): FACEBOOK SUA DUOC CHU THAT —
-// chon van ban, sua, luu deu chay. Loi duy nhat anh chi ra: nut
-// Luu nam o DUOI bang sua (xep doc duoi o nhap) nen bi ban phim
-// che khi o nhap dang mo. Dung y anh: 1.0.27 dua ca ba nut len
-// thanh tren cua bang sua — Huy va Luu o goc phai tren (Luu o
-// sat goc, dam), Khoi phuc goc o goc trai tren; ban phim chi che
-// phia duoi nen khong nut nao bi che nua. Phan con lai (icon,
-// tieu de, o nhap) day xuong duoi thanh nut. Messenger va module
-// Facebook giu nguyen 1.0.26. Log KHONG chua noi dung.
+// MESSENGER (log 14:22–14:25): dung do DA HET, nut thanh tren
+// bam duoc khi ban phim mo, co gian chay ca hai chieu. Con giat
+// vi LightSpeed cu dat lai khung bong bong ve co goc roi ban sua
+// gian lai (cung mot cap bong bong bi gian >=6 lan/15s). Va an
+// toan: (a) nguong bo qua lan gian nang tu 1.0 len 1.5pt — log
+// co dong 100x22 -> 100x21 (lech dung 1pt) truot qua nguong cu
+// vi phep so sanh la < 1.0; (b) them mot luot ap ban sua tre
+// +0.9s khi cell vao cua so (ngoai luot +0.35s san co) de bat
+// kip lan dat lai khung luc cuon dung yen — thu hep cua so bi
+// "an" ban sua.
+// FACEBOOK (anh bao 14:28, da doi chieu code): (a) NEN DEN — lop
+// phu lay mau nen tu cell.superview di len, mau mo duc dau tien
+// gap duoc co the la lop chua den cua FB chu khong phai nen bai
+// viet; nay lay gan truoc xa sau: chuoi layer tu lop chua
+// FBRichTextLayer di len toi layer cua rootView, roi chuoi view
+// bat dau tu CHINH cell. (b) CHU TO THANH NHO XIU — co chu truoc
+// day lay tu man hinh chon chu, mat la mac dinh cung 16pt, ca
+// hai deu khong biet co FB hien tren feed; nay do lai co that:
+// thu co 12–44 cho chu GOC, chon co ma chieu cao do duoc gan
+// nhat chieu cao khung FBRichTextLayer, chu moi ve theo co do.
+// Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -28,7 +41,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.27";
+static NSString * const CETweakVersion = @"1.0.28";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1333,7 +1346,9 @@ static void CEFitBubbleLabelToText(UILabel *label) {
     CGFloat newBodyH = newTextH + paddingY;
     CGFloat dW = newBodyW - bodyOld.size.width;
     CGFloat dH = newBodyH - bodyOld.size.height;
-    if (fabs(dW) < 1.0 && fabs(dH) < 1.0) return;
+    // 1.0.28: nguong 1.5pt (truoc 1.0 — dong log 100x22 -> 100x21
+    // lech dung 1.0pt truot qua vi so sanh < 1.0 la so chat).
+    if (fabs(dW) < 1.5 && fabs(dH) < 1.5) return;
     BOOL anchorRight = NO;
     if (cell) {
         CGRect bodyInCell = [body convertRect:body.bounds toView:cell];
@@ -1584,6 +1599,24 @@ static void CEFBApplyCoversToCell(UIView *cell) {
         else color = [UIColor blackColor];
     }
     CGFloat width = rich.frame.size.width;
+    // 1.0.28: do lai CO CHU THAT tren feed — thu co 12–44 cho chu
+    // GOC, chon co ma chieu cao do duoc gan nhat chieu cao khung
+    // FBRichTextLayer (truoc: co tu man hinh chon chu hoac cung
+    // 16pt — bai chu to bi ve nho xiu).
+    {
+        UIFont *bestFont = font;
+        CGFloat bestErr = CGFLOAT_MAX;
+        for (CGFloat sz = 12.0; sz <= 44.0; sz += 1.0) {
+            UIFont *trial = [font fontWithSize:sz];
+            if (!trial) continue;
+            CGSize m = [matched boundingRectWithSize:CGSizeMake(width, CGFLOAT_MAX)
+                        options:NSStringDrawingUsesLineFragmentOrigin
+                        attributes:@{NSFontAttributeName: trial} context:nil].size;
+            CGFloat err = fabs(m.height - rich.frame.size.height);
+            if (err < bestErr) { bestErr = err; bestFont = trial; }
+        }
+        font = bestFont;
+    }
     CGSize fit = [replacement boundingRectWithSize:CGSizeMake(width, CGFLOAT_MAX)
                         options:NSStringDrawingUsesLineFragmentOrigin
                         attributes:@{NSFontAttributeName: font} context:nil].size;
@@ -1594,8 +1627,24 @@ static void CEFBApplyCoversToCell(UIView *cell) {
     cover.wrapped = YES;
     cover.truncationMode = kCATruncationNone;
     cover.contentsScale = [UIScreen mainScreen].scale;
+    // 1.0.28: lay mau nen GAN TRUOC XA SAU — chuoi layer tu lop
+    // chua FBRichTextLayer di len toi layer cua rootView truoc,
+    // roi chuoi view bat dau tu CHINH cell (truoc day bat dau tu
+    // cell.superview nen nhan trung lop chua den cua FB).
     UIColor *bg = nil;
-    UIView *ancestor = cell.superview;
+    CALayer *bgLayer = rich.superlayer;
+    NSUInteger bgSteps = 0;
+    while (bgLayer && !bg && bgSteps < 24) {
+        bgSteps++;
+        CGColorRef layerColor = bgLayer.backgroundColor;
+        if (layerColor && CGColorGetAlpha(layerColor) > 0.95) {
+            bg = [UIColor colorWithCGColor:layerColor];
+            break;
+        }
+        if (bgLayer == rootView.layer) break;
+        bgLayer = bgLayer.superlayer;
+    }
+    UIView *ancestor = cell;
     while (ancestor && !bg) {
         UIColor *candidate = ancestor.backgroundColor;
         if (candidate && CGColorGetAlpha(candidate.CGColor) > 0.95) bg = candidate;
@@ -1611,9 +1660,10 @@ static void CEFBApplyCoversToCell(UIView *cell) {
     cover.frame = frame;
     [rich.superlayer addSublayer:cover];
     CEWriteLogLine([NSString stringWithFormat:
-        @"phu-fb: DA PHU cell %@ — goc dai %lu -> moi dai %lu",
+        @"phu-fb: DA PHU cell %@ — goc dai %lu -> moi dai %lu, co chu ~%.0f",
         NSStringFromClass([cell class]),
-        (unsigned long)[matched length], (unsigned long)[replacement length]]);
+        (unsigned long)[matched length], (unsigned long)[replacement length],
+        (double)font.pointSize]);
 }
 
 static void CEFBApplyCoversInWindow(UIWindow *window) {
@@ -2933,7 +2983,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.27-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.28-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3283,6 +3333,11 @@ static void CEInstallBadgeIfNeeded(void) {
                 [[CEProbeHelper sharedHandler] performSelector:@selector(applyEditsDelayed:)
                                                     withObject:cellView
                                                     afterDelay:0.35];
+                // 1.0.28: them luot +0.9s — bat lan LightSpeed dat
+                // lai khung luc cuon dung yen (nguon giat/an).
+                [[CEProbeHelper sharedHandler] performSelector:@selector(applyEditsDelayed:)
+                                                    withObject:cellView
+                                                    afterDelay:0.9];
             }
         }
     } @catch (NSException *exception) {
@@ -3427,7 +3482,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.27 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.28 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

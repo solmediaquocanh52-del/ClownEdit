@@ -1,8 +1,22 @@
-# ClownEdit 1.0.27 — Bảng sửa: nút lên thanh trên
+# ClownEdit 1.0.28 — Messenger: vá giật/ẩn · Facebook: nền + cỡ chữ lớp phủ
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.28 thay đổi gì so với 1.0.27
+
+Gộp hai phía theo log 1.0.27 và báo cáo của anh. Messenger
+(đường vá an toàn): ngưỡng bỏ qua lần giãn nâng 1.0 → 1.5pt (log
+có dòng lệch đúng 1.0pt trượt qua ngưỡng cũ) và thêm một lượt áp
+bản sửa +0.9s khi cell vào cửa sổ, bắt kịp lần LightSpeed đặt
+lại khung lúc cuộn dừng — giảm giật và cửa sổ "bị ẩn". Facebook:
+(a) nền lớp phủ lấy gần-trước-xa-sau — chuỗi layer trong cell
+rồi tới chính cell — thay vì leo từ cell.superview lên và nhận
+trúng lớp chứa đen (hết nền đen); (b) cỡ chữ đo lại bằng cách
+thử cỡ 12–44 cho chữ gốc, chọn cỡ có chiều cao đo được gần nhất
+chiều cao khung FBRichTextLayer (hết chữ to thành nhỏ xíu, kể cả
+sau khi tắt mở lại app).
 
 ## 1.0.27 thay đổi gì so với 1.0.26
 

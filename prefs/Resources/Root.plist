@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.27 sửa vị trí nút trong bảng sửa (cả Messenger lẫn Facebook dùng chung bảng này): trước đây Lưu / Khôi phục gốc / Huỷ xếp dọc ở dưới ô nhập nên bị bàn phím che. Nay cả ba nút nằm trên thanh trên cùng của bảng sửa — Lưu ở sát góc phải trên (chữ đậm), Huỷ ngay bên trái của Lưu, Khôi phục gốc ở góc trái trên — bàn phím mở cũng không che được. Phần sửa Messenger (1.0.26) và module Facebook (1.0.24) giữ nguyên.</string>
+			<string>Bản 1.0.28 gộp hai phía. Messenger (đường vá an toàn): bỏ qua lần giãn khi lệch dưới 1.5pt (hết vụ cao 22 thành 21) và thêm một lượt áp bản sửa ở +0.9 giây khi bong bóng vào khung hình để bắt kịp lần Messenger đặt lại khung lúc cuộn dừng — giảm giật và hết bị ẩn. Facebook: (1) hết nền đen — lớp phủ nay lấy màu nền gần nhất ngay trong cell bài viết thay vì leo lên các lớp chứa của Facebook; (2) hết chữ nhỏ xíu — cỡ chữ được đo lại cho khớp khung chữ thật trên feed (bài chữ to giữ đúng cỡ to), không còn mặc định cứng 16pt.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.27 — Bảng sửa: đưa Lưu / Huỷ lên góc phải trên và Khôi phục gốc lên góc trái trên, bàn phím không che được nữa. Messenger và Facebook giữ nguyên 1.0.26. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.28 — Messenger: giãn lệch dưới 1.5pt thì bỏ qua, thêm lượt áp bản sửa +0.9s lúc vào khung hình (giảm giật/ẩn). Facebook: nền lớp phủ lấy từ chính cell (hết nền đen), cỡ chữ đo lại theo khung chữ trên feed (hết chữ nhỏ xíu). Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.27</string>
+			<string>ClownEdit 1.0.28</string>
 		</dict>
 	</array>
 </dict>
