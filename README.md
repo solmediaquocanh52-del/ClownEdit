@@ -1,8 +1,23 @@
-# ClownEdit 1.0.25 — Messenger: bỏ hook layout (đứng đơ), co giãn trễ
+# ClownEdit 1.0.26 — Messenger: đồng bộ nền bong bóng + nhịp giãn sớm
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.26 thay đổi gì so với 1.0.25
+
+Anh báo thêm (13:39): (1) "nền của chữ" không theo — đúng: các
+bản trước chỉ giãn nhãn chữ và khung body, còn tấm nền bong bóng
+(view/layer nền nằm trong body, Messenger vẽ riêng) vẫn giữ cỡ cũ
+nên chữ tràn ra ngoài nền. 1.0.26 đồng bộ cả nền: mọi view
+con/layer con của body có khung trùng khớp khung body cũ (tấm nền
+full-bleed) đều được đổi theo cỡ mới. (2) "lúc mới vô bị giật, có
+lúc ẩn luôn": nhịp giãn 0.05/0.35s của 1.0.25 để bong bóng kịp vẽ
+ở cỡ cũ rồi mới nhảy — 1.0.26 giãn ngay ở tick đầu tiên sau khi
+gán chữ (afterDelay 0) + một nhịp 0.2s; đồng thời bỏ qua lần giãn
+nếu khung nhãn/body còn đang bằng 0 (cell chưa dựng hình xong —
+giãn lúc này ra khung sai, là một nguồn của lỗi "ẩn luôn").
+Facebook giữ nguyên module 1.0.24.
 
 ## 1.0.25 thay đổi gì so với 1.0.24
 

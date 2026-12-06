@@ -1,18 +1,18 @@
-// ClownEdit 1.0.25 — Messenger: BO hook layout (gay dung do),
-// chuyen co gian sang "tre sau layout".
+// ClownEdit 1.0.26 — Messenger: dong bo NEN bong bong + nhip
+// gian som + chan gian giua luc dung hinh.
 //
-// Loi 1.0.24 (anh bao 13:34-13:37): Messenger DUNG DO. Nguyen
-// nhan: hook layoutSubviews cua MSGMessageBodyView + viec doi
-// khung ngay trong luc sap xep tao vong lap layout — Messenger
-// sap theo chu goc, module gian theo chu sua, khung doi lam phat
-// sinh lan sap xep moi, cu the mai -> dung do ca app.
-//
-// 1.0.25: (1) GO BO hook layoutSubviews hoan toan. (2) Co gian
-// chuyen sang nhip TRE: moi lan hook UILabel thay chu (va moi lan
-// ap ban sua), len lich co gian sau +0.05s va +0.35s — luc do lan
-// sap xep cua Messenger da xong, khong con ai ghi de, va viec doi
-// khung khong nam trong luc sap xep nen khong tao vong lap. Khi
-// cuon, cell dung lai thi hook lai kich hoat nhip tre nay.
+// Anh bao them (13:39): (1) "nen cua chu" khong theo — dung: cac
+// ban truoc chi gian nhan chu va khung body, con TAM NEN bong
+// bong (view/layer nen nam trong body, Messenger ve rieng) van
+// giu co cu nen chu tran ra ngoai nen. 1.0.26 dong bo ca nen:
+// moi view con/layer con cua body co khung trung khop khung body
+// cu (tam nen full-bleed) deu duoc doi theo co moi.
+// (2) "luc moi vo bi giat, co luc an luon": nhip gian 0.05/0.35s
+// cua 1.0.25 de bong bong kip ve o co cu roi moi nhay — 1.0.26
+// gian ngay o tick dau tien sau khi gan chu (afterDelay 0) + mot
+// nhip 0.2s; dong thoi BO QUA lan gian neu khung nhan/body con
+// dang bang 0 (cell chua dung hinh xong — gian luc nay ra khung
+// sai, la mot nguon cua loi "an luon").
 // Facebook giu nguyen module 1.0.24. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
@@ -33,7 +33,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.25";
+static NSString * const CETweakVersion = @"1.0.26";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1317,6 +1317,10 @@ static void CEFitBubbleLabelToText(UILabel *label) {
            ![cell isKindOfClass:[UITableViewCell class]]) {
         cell = cell.superview;
     }
+    // 1.0.26: khung con 0 = cell chua dung hinh xong — bo qua,
+    // nhip gian sau se bat kip; gian luc nay ra khung sai.
+    if (label.frame.size.width < 1.0 || label.frame.size.height < 1.0 ||
+        body.frame.size.width < 1.0 || body.frame.size.height < 1.0) return;
     CGFloat cellWidth = cell ? cell.bounds.size.width
                              : [UIScreen mainScreen].bounds.size.width;
     CGFloat paddingX = MAX(body.frame.size.width - label.frame.size.width, 0.0);
@@ -1348,6 +1352,29 @@ static void CEFitBubbleLabelToText(UILabel *label) {
     bodyFrame.size = CGSizeMake(newBodyW, newBodyH);
     if (anchorRight) bodyFrame.origin.x = bodyOld.origin.x + bodyOld.size.width - newBodyW;
     body.frame = bodyFrame;
+    // 1.0.26: dong bo TAM NEN bong bong — moi view con (tru nhan
+    // chu) va layer con (tru layer cua nhan) cua body co khung
+    // trung khop khung body cu deu doi theo co moi.
+    for (UIView *sub in [body subviews]) {
+        if (sub == label) continue;
+        CGRect sf = sub.frame;
+        if (fabs(sf.origin.x) < 1.5 && fabs(sf.origin.y) < 1.5 &&
+            fabs(sf.size.width - bodyOld.size.width) < 1.5 &&
+            fabs(sf.size.height - bodyOld.size.height) < 1.5) {
+            sf.size = CGSizeMake(newBodyW, newBodyH);
+            sub.frame = sf;
+        }
+    }
+    for (CALayer *subLayer in [body.layer sublayers]) {
+        if (subLayer == label.layer) continue;
+        CGRect lf = subLayer.frame;
+        if (fabs(lf.origin.x) < 1.5 && fabs(lf.origin.y) < 1.5 &&
+            fabs(lf.size.width - bodyOld.size.width) < 1.5 &&
+            fabs(lf.size.height - bodyOld.size.height) < 1.5) {
+            lf.size = CGSizeMake(newBodyW, newBodyH);
+            subLayer.frame = lf;
+        }
+    }
     if (cell && fabs(dH) > 0.5) {
         UIView *ancestor = body.superview;
         while (ancestor) {
@@ -1650,9 +1677,9 @@ static BOOL CEApplyStoredEditToLabel(UILabel *label) {
     CEFitBubbleLabelToText(label);
     // 1.0.25: them nhip tre de lan sap xep sau do khong ghi de.
     [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
-                                        withObject:label afterDelay:0.05];
+                                        withObject:label afterDelay:0.0];
     [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
-                                        withObject:label afterDelay:0.35];
+                                        withObject:label afterDelay:0.2];
     return YES;
 }
 
@@ -2908,7 +2935,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.25-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.26-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3293,9 +3320,9 @@ static void CEInstallBadgeIfNeeded(void) {
             // ghi de (1.0.23), con co gian trong layout thi gay
             // dung do (1.0.24).
             [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
-                                                withObject:label afterDelay:0.05];
+                                                withObject:label afterDelay:0.0];
             [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
-                                                withObject:label afterDelay:0.35];
+                                                withObject:label afterDelay:0.2];
         } else {
             %orig;
         }
@@ -3328,9 +3355,9 @@ static void CEInstallBadgeIfNeeded(void) {
             CESetApplying(NO);
             // 1.0.25: co gian TRE (nhu setText).
             [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
-                                                withObject:label afterDelay:0.05];
+                                                withObject:label afterDelay:0.0];
             [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
-                                                withObject:label afterDelay:0.35];
+                                                withObject:label afterDelay:0.2];
         } else {
             %orig;
         }
@@ -3402,7 +3429,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.25 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.26 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
