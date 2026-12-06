@@ -1,8 +1,20 @@
-# ClownEdit 1.0.29 — Messenger: bản soi đường sâu + mở khoá số dòng
+# ClownEdit 1.0.30 — Facebook: cổng màu nền + ghim cỡ chữ
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.30 thay đổi gì so với 1.0.29
+
+Log FB 1.0.29: lớp phủ đáp đúng cả bài feed (167 → 186) lẫn
+bình luận (72 → 79). Hai lỗi còn lại: (1) nền đen một số chỗ —
+1.0.30 thêm cổng màu khi lấy nền (giao diện sáng bỏ màu
+gần-đen, tối bỏ gần-trắng; áp cho cả chuỗi layer lẫn chuỗi
+view) và ghi màu nền #RRGGBB vào dòng DA PHU để kết tội đúng
+chỗ nếu còn; (2) cỡ chữ đo lệch theo trạng thái khung (cùng
+bản sửa: ~15pt lúc dựng dở, ~20pt khi ổn định) — ghim cỡ lớn
+nhất đã đo cho mỗi chữ gốc và tái sử dụng. Messenger giữ
+nguyên 1.0.29, chờ log phía Messenger để đi tiếp đường sâu.
 
 ## 1.0.29 thay đổi gì so với 1.0.28
 

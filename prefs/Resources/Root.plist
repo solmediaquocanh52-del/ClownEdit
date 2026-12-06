@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.29 là bản SOI cho đường sâu Messenger (anh đã chốt đào sâu): chỉ ghi log để tìm khâu Messenger đo kích thước bong bóng — ghi lại các lần sizeThatFits được gọi trên nhãn và khung chứa chữ, danh sách method đo của ba lớp then chốt, cây khung quanh bong bóng kèm màu nền để bắt lớp mang nền thật, và đọc lại khung sau 1.5 giây xem có bị đặt lại không. Sửa thật duy nhất: mở khoá số dòng cho nhãn bong bóng (trước đây nhãn bị khoá 1 dòng nên khung cao bao nhiêu chữ cũng chỉ hiện 1 dòng — nghi phạm chính của lỗi chữ bị cắt). Facebook giữ nguyên 1.0.28.</string>
+			<string>Bản 1.0.30 sửa hai lỗi Facebook còn lại theo log 1.0.29: (1) nền đen một số chỗ — lớp phủ nay có cổng màu (giao diện sáng thì bỏ qua màu gần-đen khi lấy nền, giao diện tối thì bỏ màu gần-trắng) và log ghi rõ màu nền đã lấy dạng #RRGGBB cho từng lớp phủ; (2) cỡ chữ đo lệch lúc cell còn dựng dở — cỡ lớn nhất đo được cho mỗi đoạn gốc được ghim lại và dùng cho mọi lần phủ sau. Messenger giữ nguyên 1.0.29 (đang chờ log phía Messenger để đi tiếp đường sâu).</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.29 — Messenger: bản soi đường sâu (ghi log khâu đo kích thước, cây khung và lớp nền, kiểm chứng khung sau 1.5 giây) + mở khoá số dòng cho nhãn bong bóng. Facebook giữ nguyên 1.0.28. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.30 — Facebook: cổng màu nền chống nền đen sai chỗ + ghim cỡ chữ lớn nhất đã đo + log màu nền #RRGGBB từng lớp phủ. Messenger giữ nguyên bản soi 1.0.29. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.29</string>
+			<string>ClownEdit 1.0.30</string>
 		</dict>
 	</array>
 </dict>
