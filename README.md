@@ -1,8 +1,22 @@
-# ClownEdit 1.0.20 — Facebook: sửa văng khi ấn giữ chữ
+# ClownEdit 1.0.21 — Facebook: tắt toàn bộ vòng dò (kiểm chứng văng)
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.21 thay đổi gì so với 1.0.20
+
+1.0.20 vẫn văng khi ấn giữ chữ trên Facebook (anh báo 12:41), dù
+vòng dò layer đã viết lại an toàn — vậy thủ phạm nằm ở một chỗ
+khác trong cụm máy dò của Facebook (dò component / đồ thị / layer),
+không phải ở cách đọc layer. Đồng thời kết quả dò đã chốt: đồ thị
+từ FBRichTextLayer chỉ 2 nút, 0 chuỗi — chữ của Facebook nằm phía
+C++ ở mọi tầng (component, dữ liệu, lớp vẽ), đường ObjC đã hết.
+
+1.0.21 tắt hết mọi hoạt động dò trong Facebook (module FB chỉ còn
+nút tròn + bảng), Messenger giữ nguyên. Nếu bản này ấn giữ không
+văng nữa thì thủ phạm chắc chắn nằm trong cụm dò — và cụm dò cũng
+hết việc để làm. 
 
 ## 1.0.20 thay đổi gì so với 1.0.19
 

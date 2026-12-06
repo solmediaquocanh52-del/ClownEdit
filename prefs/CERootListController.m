@@ -5,7 +5,7 @@
 
 static NSString * const CELogFilePrimary = @"/var/mobile/Library/Preferences/ClownEdit.log";
 static NSString * const CELogFileFallback = @"/var/tmp/ClownEdit.log";
-static NSString * const CEExportFileName = @"ClownEdit-1.0.20-log.txt";
+static NSString * const CEExportFileName = @"ClownEdit-1.0.21-log.txt";
 static NSString * const CEPrefsDomain = @"com.anhdang.clownedit";
 static NSString * const CEScanNotifyName = @"com.anhdang.clownedit.scan";
 static NSString * const CEEditsNotifyName = @"com.anhdang.clownedit.editsChanged";

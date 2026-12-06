@@ -1,21 +1,17 @@
-// ClownEdit 1.0.20 — Facebook: sua VANG khi an giu chu (loi 1.0.19).
+// ClownEdit 1.0.21 — Facebook: TAT TOAN BO vong do (kiem chung vang).
 //
-// Bang chung: ban 1.0.16 anh an giu chu tren Facebook binh thuong
-// (FBRichTextSelectionViewController hien 00:21:41, app song tiep,
-// mo bang luc 00:21:50). Ban 1.0.19 an giu la vang. Khac biet duy
-// nhat phia Facebook cua 1.0.19 la vong do LAYER (1.0.18 gop vao):
-// no di doc cay layer cua cell ma KHONG giu (retain) tung layer —
-// khi anh an giu, Facebook thay lai lop ve cua cell do (che do chon
-// chu), layer bi giai phong giua luc do dang doc -> vang app.
+// 1.0.20 van vang khi an giu chu tren Facebook (anh bao 12:41), du
+// vong do layer da viet lai an toan — vay thu pham nam o mot cho
+// khac trong cum may do cua Facebook (do component / do thi / do
+// layer), khong phai o cach doc layer. Dong thoi ket qua do da
+// chot: do thi tu FBRichTextLayer chi 2 nut, 0 chuoi — chu cua
+// Facebook nam phia C++ o MOII tang (component, du lieu, lop ve),
+// duong ObjC da het.
 //
-// 1.0.20 viet lai vong do layer an toan: (1) gom toan bo layer vao
-// mot mang co RETAIN truoc, roi moi doc; (2) chi doc property
-// "string" tren dung lop CATextLayer, khong goi selector mu tren
-// layer la; (3) do sau FBRichTextLayer — lop ve chu that cua
-// Facebook tim thay o 1.0.19 (0 layer co "string", nhung
-// FBRichTextLayer xuat hien trong moi cell co chu): mo cau truc
-// ivar cua no va do thi du lieu tu no de tim chu. Messenger giu
-// nguyen ban sua co gian 1.0.19. Log KHONG chua noi dung.
+// 1.0.21 tat het moi hoat dong do trong Facebook (module FB chi con
+// nut tron + bang), Messenger giu nguyen. Neu ban nay an giu khong
+// vang nua thi thu pham chac chan nam trong cum do — va cum do
+// cung het viec de lam. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -34,7 +30,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.20";
+static NSString * const CETweakVersion = @"1.0.21";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1056,6 +1052,10 @@ static NSInteger gCEFBWalkTotal = 0;
 static NSMutableDictionary *gCEFBWalkCounts = nil;
 
 static void CEProbeFacebookCellIfNeeded(UIView *cell) {
+    // 1.0.21: TAT TOAN BO vong do Facebook de kiem chung vang app
+    // khi an giu (xem tieu de file). Module FB tam thoi chi con
+    // nut tron + bang trong app.
+    return;
     if (!gCEEnabled || !gCEIsFacebook || !cell) return;
     NSString *cellClass = NSStringFromClass([cell class]);
     if (!cellClass) return;
@@ -2513,7 +2513,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.20-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.21-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2698,7 +2698,7 @@ static void CEInstallBadgeIfNeeded(void) {
         }
         // Facebook (1.0.13): man hinh binh luan xuat hien lan dau ->
         // do cay component trong view cua no.
-        if (gCEIsFacebook && firstTime &&
+        if (NO && gCEIsFacebook && firstTime &&
             [className rangeOfString:@"Comment"].location != NSNotFound) {
             [[CEProbeHelper sharedHandler] performSelector:@selector(walkFacebookRootView:)
                                                 withObject:controller.view
@@ -2981,7 +2981,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.20 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.21 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
