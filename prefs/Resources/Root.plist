@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.34 bắt tận tay thủ phạm cuối của Messenger (log 17:03): nhãn giữ nguyên chữ mới dài 46 nhưng khung bị Messenger đặt lại cỡ chữ gốc {106,22}, trong khi các lớp chứa vẫn giãn — vì Messenger chạy lại layout nội dung mà không đặt lại chữ, nên không nhịp giãn nào trước đây được kích hoạt; chữ dài nằm trong khung nhỏ nên chỉ hiện mấy dòng đầu. Nay chính layoutSubviews của nhãn thành ngòi kích hoạt an toàn: nó chỉ đo nhanh và hẹn nhịp giãn trễ (không bao giờ đổi khung ngay trong lượt layout — bài học đóng băng 1.0.24), khung đã đúng thì không hẹn gì cả. Kèm chặn đệm lệch cho tấm nền khi hai bên lệch trạng thái. Khâu vẽ đã được soi sạch ở 1.0.33 (nhãn không ghi đè hàm vẽ, không view cha nào cắt). Facebook giữ nguyên 1.0.33.</string>
+			<string>Bản 1.0.35 sửa nền Facebook lần cuối theo bằng chứng log: một pixel đơn lẻ nhảy lung tung trên bài chữ to có nền trang trí (cùng một bản sửa mà ra #FFF288, #000000, #1C1C1C) — nay màu nền là TRUNG VỊ của cả dải vành quanh khối chữ (chắc chắn là nền, không dính chữ, chịu được điểm nhiễu) và được GHIM theo chữ gốc: lấy đúng một lần thì dùng mãi, hết nhảy màu khi cuộn. Phía Messenger: gỡ ngòi giãn-lại của 1.0.34 vì log cho thấy nó dao động 13 vòng trong một giây (Messenger đặt lại khung, tweak giãn lại, chính thay đổi chiều cao làm layout chạy lại) — quay về trạng thái yên của 1.0.33 trong lúc chờ anh chốt hướng đi sâu cho Messenger.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.34 — Messenger: layoutSubviews của nhãn làm ngòi hẹn giãn lại khi khung bị đặt lại nhỏ hơn chữ (thủ phạm bắt tại trận trong log 1.0.33), kèm chặn đệm lệch cho tấm nền. Facebook giữ nguyên 1.0.33. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.35 — Facebook: màu nền = trung vị dải vành quanh khối chữ, ghim theo chữ gốc (hết nhảy màu); Messenger: gỡ ngòi layout gây dao động, về trạng thái yên 1.0.33. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.34</string>
+			<string>ClownEdit 1.0.35</string>
 		</dict>
 	</array>
 </dict>

@@ -1,26 +1,26 @@
-// ClownEdit 1.0.34 — Messenger: kich hoat gian lai tu chinh
-// layoutSubviews cua nhan (an toan), + chan dem lech cho bubble.
+// ClownEdit 1.0.35 — Facebook: mau nen = trung vi dai vang
+// quanh khoi chu + ghim theo chu goc. Messenger: GO ngoi
+// layoutSubviews cua 1.0.34, ve trang thai yen cua 1.0.33.
 //
-// Log 1.0.33 (phien 17:03) soi-ve lam sach khau ve: MDSLabel
-// KHONG ghi de drawTextInRect/textRect (0/0), lineBreak=0,
-// khung ve = khung nhan, khong view cha nao cat o cap bong
-// bong. Gian nen 1.0.32 chay dung (nen 124x38 -> 279x57).
-// Thu pham con lai bat tai tran luc 17:03:47: nhan giu chu MOI
-// dai 46 nhung khung bi dat lai {106,22} cua chu goc, trong
-// khi cac lop chua van gian 297x57 — LightSpeed chay lai
-// layout noi dung (chi nhan + body) theo model ma KHONG dat
-// lai chu, nen khong kich hoat nao hien co (hook setText, nhip
-// vao cell) ban gian lai duoc; chu dai nam trong khung nho nen
-// chi hien may dong dau. Ban nay: layoutSubviews cua MDSLabel
-// (sau %orig, KHONG cham khung trong luot layout — bai hoc
-// dong bang 1.0.24) chi DO NHANH: chu dang giu la chu sua va
-// chieu cao can o chieu rong hien tai vuot khung > 1.5pt thi
-// HEN nhip gian tre +0.05s (co co gop kem theo nhan, xoa trong
-// fitLabelDelayed). Khung da dung -> do khong vuot -> khong
-// hen gi ca. Kem chan dem lech cho ke hoach bubble: dem bat
-// kha thi (bubble con gian trong khi body da reset) thi gian
-// bubble theo dung delta cua body. Facebook giu nguyen
-// 1.0.33. Log KHONG chua noi dung.
+// Log 1.0.34 ket toi ca hai mat:
+// FACEBOOK (phien 18:11, che do toi): mot pixel don le nhay
+// lung tung tren bai chu to co nen trang tri — cung mot ban
+// sua ma cac lan phu lay ra #FFF288, #252728, #000000,
+// #1C1C1C. Ban nay: ve vung quanh khoi chu (mo rong 14pt),
+// gom pixel o DAI VANH giua khung mo rong va khoi chu (chac
+// chan nen, khong dinh chu), lay TRUNG VI tung kenh (chiu
+// duoc diem nhieu), va GHIM mau theo chu goc — lay mot lan
+// dung thi dung mai, khong lay lai moi lan cuon. Chuoi lop
+// chi con la du phong khi doc vanh that bai.
+// MESSENGER (phien 18:10): ngoi layout cua 1.0.34 chay nhung
+// DAO DONG — khoang 13 vong kich-hoat/gian trong mot giay:
+// LightSpeed dat lai khung, ngoi gian lai, chinh thay doi
+// chieu cao cua minh lam layout chay lai, lai bi dat lai.
+// Bang chung 1.0.19–1.0.34 da dut: phau thuat khung hau ky
+// khong thang duoc vong layout cua LightSpeed. Ban nay go
+// ngoi (het nhap nhay), giu cac nhip gian vao cell/luu cua
+// 1.0.33; huong Messenger tiep theo cho anh chot. Log KHONG
+// chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -40,7 +40,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.34";
+static NSString * const CETweakVersion = @"1.0.35";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1594,10 +1594,6 @@ static void CEFitBubbleLabelToText(UILabel *label) {
     }
 }
 
-// 1.0.34: khoa gop nhip gian tre kem theo tung nhan — tranh
-// hen chong cheo khi layoutSubviews chay lien tuc luc cuon.
-static const void *kCEFitScheduledKey = &kCEFitScheduledKey;
-
 // Chu nay co phai la CHU MOI (gia tri trong kho sua) khong — dung
 // cho hook layout cua Messenger (1.0.24).
 static BOOL CEIsReplacementText(NSString *text) {
@@ -1622,6 +1618,7 @@ static __weak UIViewController *gCEFBSelectionVC = nil;
 static UIButton *gCEFBEditPill = nil;
 static NSDictionary *gCEFBCoverAttrs = nil;
 static NSMutableDictionary *gCEFBSizeByOriginal = nil;  // 1.0.30: chu goc -> co chu lon nhat da do
+static NSMutableDictionary *gCEFBColorByOriginal = nil; // 1.0.35: chu goc -> mau nen da ghim
 static BOOL gCEFBApplyPending = NO;
 
 static void CEFBRemoveEditPill(void) {
@@ -1751,47 +1748,66 @@ static BOOL CEFBColorAcceptable(UIColor *color, UIUserInterfaceStyle style) {
     return YES;
 }
 
-// 1.0.31: doc mau pixel THAT cua cell ngay canh khoi chu — ve
-// layer cua cell vao bitmap 9x9 quanh diem lay mau roi doc
-// pixel tam. Diem chinh: sat mep trai khoi chu (vung dem cua
-// bong bong); du phong: ngay tren khoi chu. Ngoai cell -> nil.
-static UIColor *CEFBSamplePixelNearLayer(UIView *cell, CALayer *rich) {
-    if (!cell || !rich || !cell.layer) return nil;
+// 1.0.35: mau nen tu TRUNG VI cua DAI VANH quanh khoi chu —
+// ve vung quanh khoi chu (mo rong 14pt) thanh bitmap, gom
+// pixel nam giua khung mo rong va khoi chu (chac chan la nen,
+// khong dinh chu), lay trung vi tung kenh. Mot pixel don le
+// cua 1.0.31 nhay lung tung tren nen anh/gradient. Bitmap tho
+// luu anh nguoc hang (hang 0 o day) — da tinh vao khi doi toa
+// do diem kiem tra.
+static UIColor *CEFBSampleRingColor(UIView *cell, CALayer *rich) {
+    if (!cell || !rich || !cell.layer || !cell.window) return nil;
     CGRect richInCell = [rich convertRect:rich.bounds toLayer:cell.layer];
-    CGFloat sx = richInCell.origin.x - 3.0;
-    CGFloat sy = richInCell.origin.y + richInCell.size.height / 2.0;
-    if (sx < 1.0) {
-        sx = richInCell.origin.x + richInCell.size.width / 2.0;
-        sy = richInCell.origin.y - 3.0;
-    }
-    if (sx < 0.0 || sy < 0.0 ||
-        sx >= cell.bounds.size.width || sy >= cell.bounds.size.height) {
-        return nil;
-    }
-    UIColor *result = nil;
-    UIGraphicsBeginImageContextWithOptions(CGSizeMake(9.0, 9.0), YES, 1.0);
-    CGContextRef ctx = UIGraphicsGetCurrentContext();
-    if (ctx) {
-        CGContextTranslateCTM(ctx, 4.0 - sx, 4.0 - sy);
-        [cell.layer renderInContext:ctx];
-        UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
-        if (img && img.CGImage) {
-            unsigned char px[4] = {0, 0, 0, 255};
-            CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-            CGContextRef one = CGBitmapContextCreate(px, 1, 1, 8, 4, cs,
-                (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
-            if (one) {
-                CGContextDrawImage(one, CGRectMake(-4.0, -4.0, 9.0, 9.0), img.CGImage);
-                result = [UIColor colorWithRed:px[0] / 255.0
-                                         green:px[1] / 255.0
-                                          blue:px[2] / 255.0
-                                         alpha:1.0];
-                CGContextRelease(one);
-            }
-            CGColorSpaceRelease(cs);
-        }
+    CGRect expanded = CGRectIntersection(CGRectInset(richInCell, -14.0, -14.0), cell.bounds);
+    if (CGRectIsEmpty(expanded)) return nil;
+    NSInteger W = (NSInteger)ceil(expanded.size.width);
+    NSInteger H = (NSInteger)ceil(expanded.size.height);
+    if (W < 8 || H < 8 || W > 480 || H > 480) return nil;
+    UIImage *img = nil;
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(W, H), YES, 1.0);
+    CGContextRef uctx = UIGraphicsGetCurrentContext();
+    if (uctx) {
+        CGContextTranslateCTM(uctx, -expanded.origin.x, -expanded.origin.y);
+        [cell.layer renderInContext:uctx];
+        img = UIGraphicsGetImageFromCurrentImageContext();
     }
     UIGraphicsEndImageContext();
+    if (!img || !img.CGImage) return nil;
+    unsigned char *data = (unsigned char *)calloc((size_t)W * (size_t)H * 4, 1);
+    if (!data) return nil;
+    UIColor *result = nil;
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx = CGBitmapContextCreate(data, W, H, 8, W * 4, cs,
+        (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    if (ctx) {
+        CGContextDrawImage(ctx, CGRectMake(0, 0, W, H), img.CGImage);
+        CGRect inner = CGRectInset(richInCell, -1.0, -1.0);
+        NSUInteger histR[256] = {0}, histG[256] = {0}, histB[256] = {0};
+        NSUInteger total = 0;
+        for (NSInteger y = 0; y < H; y++) {
+            // hang y trong bo nho = hang (H-1-y) cua anh goc
+            CGFloat py = expanded.origin.y + (CGFloat)(H - 1 - y) + 0.5;
+            for (NSInteger x = 0; x < W; x++) {
+                CGFloat px = expanded.origin.x + (CGFloat)x + 0.5;
+                if (CGRectContainsPoint(inner, CGPointMake(px, py))) continue;
+                unsigned char *pxl = data + (y * W + x) * 4;
+                histR[pxl[0]]++; histG[pxl[1]]++; histB[pxl[2]]++;
+                total++;
+            }
+        }
+        if (total > 40) {
+            NSUInteger half = total / 2;
+            NSUInteger acc = 0; NSInteger medR = 0, medG = 0, medB = 0;
+            acc = 0; for (NSInteger v = 0; v < 256; v++) { acc += histR[v]; if (acc > half) { medR = v; break; } }
+            acc = 0; for (NSInteger v = 0; v < 256; v++) { acc += histG[v]; if (acc > half) { medG = v; break; } }
+            acc = 0; for (NSInteger v = 0; v < 256; v++) { acc += histB[v]; if (acc > half) { medB = v; break; } }
+            result = [UIColor colorWithRed:medR / 255.0 green:medG / 255.0
+                                      blue:medB / 255.0 alpha:1.0];
+        }
+        CGContextRelease(ctx);
+    }
+    CGColorSpaceRelease(cs);
+    free(data);
     return result;
 }
 
@@ -1906,8 +1922,18 @@ static void CEFBApplyCoversToCell(UIView *cell) {
     UIUserInterfaceStyle ceStyle = cell.traitCollection.userInterfaceStyle;
     // 1.0.31: uu tien mau PIXEL that cua cell; khong doc duoc
     // moi dung chuoi lop + cong mau cua 1.0.30.
-    UIColor *bg = CEFBSamplePixelNearLayer(cell, rich);
-    NSString *bgSource = bg ? @"px" : @"lop";
+    if (!gCEFBColorByOriginal) gCEFBColorByOriginal = [[NSMutableDictionary alloc] init];
+    UIColor *bg = gCEFBColorByOriginal[matched];
+    NSString *bgSource = @"lop";
+    if (bg) {
+        bgSource = @"ghim";
+    } else {
+        bg = CEFBSampleRingColor(cell, rich);
+        if (bg) {
+            bgSource = @"vanh";
+            gCEFBColorByOriginal[matched] = bg;
+        }
+    }
     CALayer *bgLayer = rich.superlayer;
     NSUInteger bgSteps = 0;
     while (bgLayer && !bg && bgSteps < 24) {
@@ -2399,11 +2425,7 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
 - (void)fitLabelDelayed:(UILabel *)label {
     // 1.0.25: co gian TRE sau layout — chi ap khi nhan van dang
     // giu chu sua (cell co the da tai su dung cho tin khac).
-    if (!label) return;
-    // 1.0.34: nhip da chay — ha co gop cua kich hoat layout.
-    objc_setAssociatedObject(label, kCEFitScheduledKey, nil,
-        OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (!gCEEditEnabled) return;
+    if (!label || !gCEEditEnabled) return;
     if (!CEIsReplacementText(label.text)) return;
     CEFitBubbleLabelToText(label);
 }
@@ -3332,7 +3354,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.34-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.35-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3702,42 +3724,6 @@ static void CEInstallBadgeIfNeeded(void) {
 // ---------------------------------------------------------------------------
 %hook MDSLabel
 
-- (void)layoutSubviews {
-    %orig;
-    // 1.0.34: kich hoat gian lai AN TOAN — chi do + hen nhip
-    // tre, TUYET DOI khong doi khung trong luot layout (bai
-    // hoc dong bang cua 1.0.24). Chi ban khi nhan dang giu
-    // chu sua ma khung da bi dat lai nho hon nhu cau.
-    if (!gCEEditEnabled) return;
-    @try {
-        UILabel *ceLabel = (UILabel *)self;
-        NSString *ceText = ceLabel.text;
-        if (!ceText || [ceText length] == 0) return;
-        if (!CEIsReplacementText(ceText)) return;
-        if (objc_getAssociatedObject(self, kCEFitScheduledKey)) return;
-        if (ceLabel.frame.size.width < 1.0 || ceLabel.frame.size.height < 1.0) return;
-        CGSize ceNeed = [ceText boundingRectWithSize:CGSizeMake(ceLabel.frame.size.width, CGFLOAT_MAX)
-            options:NSStringDrawingUsesLineFragmentOrigin
-            attributes:@{NSFontAttributeName: ceLabel.font ?: [UIFont systemFontOfSize:17.0]}
-            context:nil].size;
-        if (ceNeed.height > ceLabel.frame.size.height + 1.5) {
-            objc_setAssociatedObject(self, kCEFitScheduledKey, @YES,
-                OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
-                                                withObject:ceLabel afterDelay:0.05];
-            static NSUInteger ceTrigCount = 0;
-            if (ceTrigCount < 12) {
-                ceTrigCount++;
-                CEWriteLogLine([NSString stringWithFormat:
-                    @"kich-hoat: layout thay khung nhan {%.0f,%.0f} nho hon nhu cau cao %.0f (chu dai %lu) — da hen gian lai",
-                    (double)ceLabel.frame.size.width, (double)ceLabel.frame.size.height,
-                    (double)ceNeed.height, (unsigned long)[ceText length]]);
-            }
-        }
-    } @catch (NSException *exception) {
-    }
-}
-
 - (CGSize)sizeThatFits:(CGSize)size {
     CGSize result = %orig;
     static NSUInteger ceProbeCount = 0;
@@ -3923,7 +3909,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.34 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.35 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

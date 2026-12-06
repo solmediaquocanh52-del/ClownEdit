@@ -1,8 +1,17 @@
-# ClownEdit 1.0.34 — Messenger: ngòi giãn lại từ layoutSubviews của nhãn
+# ClownEdit 1.0.35 — FB: trung vị dải vành + ghim màu; Messenger: gỡ ngòi dao động
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.35 thay đổi gì so với 1.0.34
+
+Facebook: pixel đơn lẻ nhảy màu trên bài nền trang trí
+(#FFF288/#000000/#1C1C1C cho cùng một bản sửa) — nay lấy
+TRUNG VỊ dải vành quanh khối chữ và GHIM theo chữ gốc.
+Messenger: ngòi layoutSubviews của 1.0.34 dao động ~13
+vòng/giây (đặt lại → giãn lại → layout lại) — gỡ, về trạng
+thái yên của 1.0.33; hướng sâu cho Messenger chờ anh chốt.
 
 ## 1.0.34 thay đổi gì so với 1.0.33
 
