@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.26 (gồm cả sửa đứng đơ của 1.0.25) sửa thêm ba điểm Messenger anh báo: (1) nền bong bóng nay co giãn đồng bộ với chữ — trước đây chỉ giãn nhãn chữ và khung ngoài, tấm nền bong bóng bên trong vẫn giữ cỡ cũ nên chữ tràn ra ngoài nền; (2) giảm giật lúc mới mở đoạn chat — bong bóng giãn ngay ở nhịp đầu tiên sau khi gán chữ thay vì đợi 0.05 giây; (3) chặn một nguồn làm tin sửa bị ẩn — không còn giãn khi khung đang bằng 0 lúc cell chưa dựng hình xong. Facebook giữ nguyên module 1.0.24.</string>
+			<string>Bản 1.0.27 sửa vị trí nút trong bảng sửa (cả Messenger lẫn Facebook dùng chung bảng này): trước đây Lưu / Khôi phục gốc / Huỷ xếp dọc ở dưới ô nhập nên bị bàn phím che. Nay cả ba nút nằm trên thanh trên cùng của bảng sửa — Lưu ở sát góc phải trên (chữ đậm), Huỷ ngay bên trái của Lưu, Khôi phục gốc ở góc trái trên — bàn phím mở cũng không che được. Phần sửa Messenger (1.0.26) và module Facebook (1.0.24) giữ nguyên.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.26 — Messenger: gỡ hook layout gây đứng đơ; nền bong bóng co giãn đồng bộ với chữ; giãn sớm ngay nhịp đầu và chặn giãn khi khung chưa dựng xong (hết giật/ẩn). Facebook giữ nguyên module sửa qua màn hình chọn chữ. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.27 — Bảng sửa: đưa Lưu / Huỷ lên góc phải trên và Khôi phục gốc lên góc trái trên, bàn phím không che được nữa. Messenger và Facebook giữ nguyên 1.0.26. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.26</string>
+			<string>ClownEdit 1.0.27</string>
 		</dict>
 	</array>
 </dict>

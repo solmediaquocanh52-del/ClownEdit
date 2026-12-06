@@ -1,8 +1,20 @@
-# ClownEdit 1.0.26 — Messenger: đồng bộ nền bong bóng + nhịp giãn sớm
+# ClownEdit 1.0.27 — Bảng sửa: nút lên thanh trên
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.27 thay đổi gì so với 1.0.26
+
+Tin tốt ở 1.0.24 (anh báo 13:56): Facebook sửa được chữ thật —
+chọn văn bản, sửa, lưu đều chạy. Lỗi duy nhất anh chỉ ra: nút Lưu
+nằm ở dưới bảng sửa (xếp dọc dưới ô nhập) nên bị bàn phím che khi
+ô nhập đang mở. Đúng ý anh: 1.0.27 đưa cả ba nút lên thanh trên
+của bảng sửa — Huỷ và Lưu ở góc phải trên (Lưu sát góc, đậm),
+Khôi phục gốc ở góc trái trên; bàn phím chỉ che phía dưới nên
+không nút nào bị che nữa. Phần còn lại (icon, tiêu đề, ô nhập)
+đẩy xuống dưới thanh nút. Messenger và module Facebook giữ
+nguyên 1.0.26.
 
 ## 1.0.26 thay đổi gì so với 1.0.25
 

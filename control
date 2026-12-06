@@ -1,6 +1,6 @@
 Package: com.anhdang.clownedit
 Name: ClownEdit
-Version: 1.0.26
+Version: 1.0.27
 Architecture: iphoneos-arm
 Description: ClownEdit — sửa nội dung tin nhắn / status / bình luận CHỈ trên máy mình để quay màn hình troll, người kia vẫn thấy bản gốc. Mỗi app đích (Messenger, WhatsApp, iMessage, Instagram, Telegram, Facebook, TikTok) có nút tròn ClownEdit ngay trong app để xem trạng thái module, log và bấm Dò ngay; module sửa Messenger: ấn giữ 0.55 giây lên bong bóng chữ để sửa hiển thị, khôi phục gốc bất cứ lúc nào, xoá mọi bản sửa trong Cài đặt. Cài đặt đọc thẳng từ file phía jailbreak; bản sửa lưu ngay trong app.
 Maintainer: Anh Dang

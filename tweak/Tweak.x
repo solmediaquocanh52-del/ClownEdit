@@ -1,19 +1,14 @@
-// ClownEdit 1.0.26 — Messenger: dong bo NEN bong bong + nhip
-// gian som + chan gian giua luc dung hinh.
+// ClownEdit 1.0.27 — bang sua: dua ca ba nut len thanh tren.
 //
-// Anh bao them (13:39): (1) "nen cua chu" khong theo — dung: cac
-// ban truoc chi gian nhan chu va khung body, con TAM NEN bong
-// bong (view/layer nen nam trong body, Messenger ve rieng) van
-// giu co cu nen chu tran ra ngoai nen. 1.0.26 dong bo ca nen:
-// moi view con/layer con cua body co khung trung khop khung body
-// cu (tam nen full-bleed) deu duoc doi theo co moi.
-// (2) "luc moi vo bi giat, co luc an luon": nhip gian 0.05/0.35s
-// cua 1.0.25 de bong bong kip ve o co cu roi moi nhay — 1.0.26
-// gian ngay o tick dau tien sau khi gan chu (afterDelay 0) + mot
-// nhip 0.2s; dong thoi BO QUA lan gian neu khung nhan/body con
-// dang bang 0 (cell chua dung hinh xong — gian luc nay ra khung
-// sai, la mot nguon cua loi "an luon").
-// Facebook giu nguyen module 1.0.24. Log KHONG chua noi dung.
+// Tin tot o 1.0.24 (anh bao 13:56): FACEBOOK SUA DUOC CHU THAT —
+// chon van ban, sua, luu deu chay. Loi duy nhat anh chi ra: nut
+// Luu nam o DUOI bang sua (xep doc duoi o nhap) nen bi ban phim
+// che khi o nhap dang mo. Dung y anh: 1.0.27 dua ca ba nut len
+// thanh tren cua bang sua — Huy va Luu o goc phai tren (Luu o
+// sat goc, dam), Khoi phuc goc o goc trai tren; ban phim chi che
+// phia duoi nen khong nut nao bi che nua. Phan con lai (icon,
+// tieu de, o nhap) day xuong duoi thanh nut. Messenger va module
+// Facebook giu nguyen 1.0.26. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -33,7 +28,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.26";
+static NSString * const CETweakVersion = @"1.0.27";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -2580,7 +2575,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
     // Tat ca view da vao cay giao dien xong MOI kich hoat rang buoc.
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [iconView.topAnchor constraintEqualToAnchor:safe.topAnchor constant:18.0],
+        [iconView.topAnchor constraintEqualToAnchor:safe.topAnchor constant:54.0],
         [iconView.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [iconView.widthAnchor constraintEqualToConstant:64.0],
         [iconView.heightAnchor constraintEqualToConstant:64.0],
@@ -2610,14 +2605,17 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
         [self.editTextView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-20.0],
         [self.editTextView.heightAnchor constraintEqualToConstant:130.0],
 
-        [saveButton.topAnchor constraintEqualToAnchor:self.editTextView.bottomAnchor constant:18.0],
-        [saveButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        // 1.0.27: ca ba nut o THANH TREN — ban phim khong che duoc.
+        // Luu sat goc phai (dam), Huy canh ben trai cua Luu, Khoi
+        // phuc goc o goc trai.
+        [saveButton.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6.0],
+        [saveButton.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16.0],
 
-        [restoreButton.topAnchor constraintEqualToAnchor:saveButton.bottomAnchor constant:8.0],
-        [restoreButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [cancelButton.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6.0],
+        [cancelButton.trailingAnchor constraintEqualToAnchor:saveButton.leadingAnchor constant:-18.0],
 
-        [cancelButton.topAnchor constraintEqualToAnchor:restoreButton.bottomAnchor constant:8.0],
-        [cancelButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [restoreButton.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6.0],
+        [restoreButton.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16.0],
     ]];
 }
 
@@ -2935,7 +2933,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.26-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.27-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3429,7 +3427,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.26 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.27 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
