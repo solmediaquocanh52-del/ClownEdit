@@ -1,27 +1,23 @@
-// ClownEdit 1.0.28 — gom sua Messenger (duong va an toan) +
-// Facebook (nen den + co chu), theo log 1.0.27 va bao cao cua anh.
+// ClownEdit 1.0.29 — Messenger: DAO DUONG SAU (ban soi 1) +
+// mo khoa so dong cho nhan bong bong.
 //
-// MESSENGER (log 14:22–14:25): dung do DA HET, nut thanh tren
-// bam duoc khi ban phim mo, co gian chay ca hai chieu. Con giat
-// vi LightSpeed cu dat lai khung bong bong ve co goc roi ban sua
-// gian lai (cung mot cap bong bong bi gian >=6 lan/15s). Va an
-// toan: (a) nguong bo qua lan gian nang tu 1.0 len 1.5pt — log
-// co dong 100x22 -> 100x21 (lech dung 1pt) truot qua nguong cu
-// vi phep so sanh la < 1.0; (b) them mot luot ap ban sua tre
-// +0.9s khi cell vao cua so (ngoai luot +0.35s san co) de bat
-// kip lan dat lai khung luc cuon dung yen — thu hep cua so bi
-// "an" ban sua.
-// FACEBOOK (anh bao 14:28, da doi chieu code): (a) NEN DEN — lop
-// phu lay mau nen tu cell.superview di len, mau mo duc dau tien
-// gap duoc co the la lop chua den cua FB chu khong phai nen bai
-// viet; nay lay gan truoc xa sau: chuoi layer tu lop chua
-// FBRichTextLayer di len toi layer cua rootView, roi chuoi view
-// bat dau tu CHINH cell. (b) CHU TO THANH NHO XIU — co chu truoc
-// day lay tu man hinh chon chu, mat la mac dinh cung 16pt, ca
-// hai deu khong biet co FB hien tren feed; nay do lai co that:
-// thu co 12–44 cho chu GOC, chon co ma chieu cao do duoc gan
-// nhat chieu cao khung FBRichTextLayer, chu moi ve theo co do.
-// Log KHONG chua noi dung.
+// Anh chot dao sau (15:02). Ban nay la BAN SOI theo dung ke
+// hoach soi-truoc-lam-sau: CHI GHI LOG, khong doi hanh vi do
+// kich thuoc. Ba cau hoi can tra loi: (1) co ai goi sizeThatFits:
+// tren MDSLabel / MSGMessageBodyView khi hien thi khong (cua do
+// co ton tai khong); (2) menu method do kich thuoc cua ba lop
+// then chot (dump ten method mot lan); (3) lop nao mang NEN bong
+// bong that va khung cua no (dump cay khung quanh bong bong kem
+// khung + alpha nen, 2 lan). Kem mot lan kiem chung: sau khi
+// gian khung 1.5s, doc lai khung — khung co giu nguyen khong.
+// SUA THAT duy nhat trong ban (duong va hien tai): mo khoa so
+// dong — CEFitBubbleLabelToText dat numberOfLines = 0 cho nhan
+// bong bong. Ly do: toan bo code chua bao gio dat so dong;
+// Messenger dung tin ngan voi nhan khoa 1 dong, nhan khoa 1 dong
+// thi khung cao bao nhieu cung chi ve 1 dong — khop trieu chung
+// "khong hien day du chu" o log 1.0.28 (khung da dat 273x61 ma
+// chu van cat). Facebook giu nguyen 1.0.28. Log KHONG chua noi
+// dung (chi do dai).
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -41,7 +37,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.28";
+static NSString * const CETweakVersion = @"1.0.29";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -116,6 +112,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 - (void)fbEditPillTapped;
 - (void)applyFBCoversDelayed;
 - (void)fitLabelDelayed:(UILabel *)label;
+- (void)verifyFitDelayed:(UILabel *)label;
 @end
 
 @interface CEEditGestureHandler : NSObject
@@ -674,6 +671,93 @@ static void CEDeepWalkView(UIView *view, NSInteger depth, NSMutableArray *path,
         }
     }
     [path removeLastObject];
+}
+
+// --- SOI DUONG SAU (1.0.29): chi ghi log ----------------------------------
+
+// Dump mot lan danh sach method do kich thuoc cua ba lop then
+// chot — menu cua do de chon diem moc o vong sau.
+static void CEDumpMeasureMethodsOnce(void) {
+    static BOOL done = NO;
+    if (done) return;
+    done = YES;
+    NSArray *classNames = @[@"MDSLabel", @"MSGMessageBodyView", @"MSGMessageRowCell"];
+    for (NSString *name in classNames) {
+        Class cls = NSClassFromString(name);
+        if (!cls) {
+            CEWriteLogLine([NSString stringWithFormat:
+                @"soi-sau: khong thay lop %@", name]);
+            continue;
+        }
+        unsigned int count = 0;
+        Method *methods = class_copyMethodList(cls, &count);
+        NSMutableArray *hits = [[NSMutableArray alloc] init];
+        for (unsigned int i = 0; i < count; i++) {
+            NSString *sel = NSStringFromSelector(method_getName(methods[i]));
+            NSString *low = [sel lowercaseString];
+            if ([low containsString:@"size"] || [low containsString:@"measure"] ||
+                [low containsString:@"layout"] || [low containsString:@"height"] ||
+                [low containsString:@"intrinsic"]) {
+                [hits addObject:sel];
+            }
+            if ([hits count] >= 40) break;
+        }
+        if (methods) free(methods);
+        CEWriteLogLine([NSString stringWithFormat:
+            @"soi-sau: method do cua %@: %@",
+            name, [hits componentsJoinedByString:@", "]]);
+    }
+}
+
+// Dump cay khung quanh bong bong (kem khung + alpha nen + co
+// cat) de bat tan tay lop mang NEN bong bong. De quy ham thuong.
+static void CEDumpBubbleFramesView(UIView *view, NSInteger depth, NSUInteger *count) {
+    if (!view || depth > 9 || *count >= 48) return;
+    *count += 1;
+    NSString *className = NSStringFromClass([view class]);
+    CGRect f = view.frame;
+    NSString *bgDesc = @"bg=khong";
+    UIColor *bgc = view.backgroundColor;
+    if (bgc) {
+        bgDesc = [NSString stringWithFormat:@"bg-alpha=%.2f",
+                  (double)CGColorGetAlpha(bgc.CGColor)];
+    }
+    NSMutableString *indent = [[NSMutableString alloc] init];
+    for (NSInteger i = 0; i < depth; i++) [indent appendString:@"  "];
+    CEWriteLogLine([NSString stringWithFormat:
+        @"soi-sau: %@%@ khung {%.0f,%.0f %.0fx%.0f} %@ clip=%d",
+        indent, className,
+        (double)f.origin.x, (double)f.origin.y,
+        (double)f.size.width, (double)f.size.height,
+        bgDesc, view.clipsToBounds ? 1 : 0]);
+    if ([className isEqualToString:@"MSGMessageBodyView"]) {
+        for (CALayer *sub in view.layer.sublayers) {
+            CGRect lf = sub.frame;
+            NSString *lbg = @"lbg=khong";
+            if (sub.backgroundColor) {
+                lbg = [NSString stringWithFormat:@"lbg-alpha=%.2f",
+                       (double)CGColorGetAlpha(sub.backgroundColor)];
+            }
+            CEWriteLogLine([NSString stringWithFormat:
+                @"soi-sau: %@  layer %@ khung {%.0f,%.0f %.0fx%.0f} %@",
+                indent, NSStringFromClass([sub class]),
+                (double)lf.origin.x, (double)lf.origin.y,
+                (double)lf.size.width, (double)lf.size.height, lbg]);
+        }
+    }
+    for (UIView *sub in view.subviews) {
+        if (*count >= 48) break;
+        CEDumpBubbleFramesView(sub, depth + 1, count);
+    }
+}
+
+static void CEDumpBubbleFramesOnce(UIView *cell) {
+    static NSUInteger runs = 0;
+    if (runs >= 2) return;
+    runs++;
+    CEWriteLogLine(@"soi-sau: --- cay khung quanh bong bong ---");
+    NSUInteger count = 0;
+    CEDumpBubbleFramesView(cell, 0, &count);
 }
 
 static void CEProbeDeepWalkCellIfNeeded(UIView *cell) {
@@ -1325,6 +1409,10 @@ static void CEFitBubbleLabelToText(UILabel *label) {
            ![cell isKindOfClass:[UITableViewCell class]]) {
         cell = cell.superview;
     }
+    // 1.0.29: mo khoa so dong — nhan khoa 1 dong thi khung cao
+    // bao nhieu cung chi ve 1 dong (nghi pham chinh cua loi chu
+    // bi cat o 1.0.28).
+    label.numberOfLines = 0;
     // 1.0.26: khung con 0 = cell chua dung hinh xong — bo qua,
     // nhip gian sau se bat kip; gian luc nay ra khung sai.
     if (label.frame.size.width < 1.0 || label.frame.size.height < 1.0 ||
@@ -1394,6 +1482,14 @@ static void CEFitBubbleLabelToText(UILabel *label) {
             if (ancestor == cell) break;
             ancestor = ancestor.superview;
         }
+    }
+    // 1.0.29: hen kiem chung — 1.5s sau doc lai khung xem
+    // LightSpeed co dat lai khong (toi da 8 lan).
+    static NSUInteger fitVerifyCount = 0;
+    if (fitVerifyCount < 8) {
+        fitVerifyCount++;
+        [[CEProbeHelper sharedHandler] performSelector:@selector(verifyFitDelayed:)
+                                            withObject:label afterDelay:1.5];
     }
     static NSUInteger fitLogCount = 0;
     if (fitLogCount < 20) {
@@ -1915,6 +2011,12 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
     [lines addObject:[NSString stringWithFormat:@"do sau cell (tre): %@ — tong %lu nut",
                       cellClass, (unsigned long)nodeCount]];
     CEWriteLogLines(lines);
+    // 1.0.29: soi duong sau — dump method do + cay khung (tu
+    // gioi han so lan trong tung ham).
+    if ([cellClass isEqualToString:@"MSGMessageRowCell"]) {
+        CEDumpMeasureMethodsOnce();
+        CEDumpBubbleFramesOnce(cell);
+    }
 }
 
 // Ap kho ban sua len cell sau 0.35s (1.0.9): chay khi cell bong bong
@@ -2049,6 +2151,20 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
             (unsigned long)richCount]];
     }
     CEWriteLogLines(lines);
+}
+
+- (void)verifyFitDelayed:(UILabel *)label {
+    if (!label) return;
+    UIView *body = label.superview;
+    while (body && ![NSStringFromClass([body class]) isEqualToString:@"MSGMessageBodyView"]) {
+        body = body.superview;
+    }
+    CEWriteLogLine([NSString stringWithFormat:
+        @"soi-sau: sau 1.5s — chu dai %lu, soDong=%ld, khung nhan {%.0f,%.0f}, khung body {%.0f,%.0f}",
+        (unsigned long)[label.text length], (long)label.numberOfLines,
+        (double)label.frame.size.width, (double)label.frame.size.height,
+        (double)(body ? body.frame.size.width : -1),
+        (double)(body ? body.frame.size.height : -1)]);
 }
 
 - (void)fitLabelDelayed:(UILabel *)label {
@@ -2983,7 +3099,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.28-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.29-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3347,6 +3463,62 @@ static void CEInstallBadgeIfNeeded(void) {
 %end
 
 // ---------------------------------------------------------------------------
+// SOI DUONG SAU (1.0.29): hook sizeThatFits: CHI GHI LOG tren hai
+// lop bong bong — tra loi cau hoi "co ai hoi kich thuoc qua view
+// khong". Khong doi gia tri tra ve o bat ky truong hop nao.
+// ---------------------------------------------------------------------------
+%hook MDSLabel
+
+- (CGSize)sizeThatFits:(CGSize)size {
+    CGSize result = %orig;
+    static NSUInteger ceProbeCount = 0;
+    if (gCEIsMessenger && ceProbeCount < 24) {
+        @try {
+            UIView *ancestor = ((UIView *)self).superview;
+            BOOL inBody = NO;
+            NSUInteger hops = 0;
+            while (ancestor && hops < 10) {
+                if ([NSStringFromClass([ancestor class]) isEqualToString:@"MSGMessageBodyView"]) {
+                    inBody = YES;
+                    break;
+                }
+                ancestor = ancestor.superview;
+                hops++;
+            }
+            if (inBody) {
+                ceProbeCount++;
+                CEWriteLogLine([NSString stringWithFormat:
+                    @"soi-sau: MDSLabel sizeThatFits de xuat {%.0f,%.0f} -> {%.0f,%.0f}, chu dai %lu",
+                    (double)size.width, (double)size.height,
+                    (double)result.width, (double)result.height,
+                    (unsigned long)[((UILabel *)self).text length]]);
+            }
+        } @catch (NSException *exception) {
+        }
+    }
+    return result;
+}
+
+%end
+
+%hook MSGMessageBodyView
+
+- (CGSize)sizeThatFits:(CGSize)size {
+    CGSize result = %orig;
+    static NSUInteger ceProbeCount = 0;
+    if (gCEIsMessenger && ceProbeCount < 24) {
+        ceProbeCount++;
+        CEWriteLogLine([NSString stringWithFormat:
+            @"soi-sau: MSGMessageBodyView sizeThatFits de xuat {%.0f,%.0f} -> {%.0f,%.0f}",
+            (double)size.width, (double)size.height,
+            (double)result.width, (double)result.height]);
+    }
+    return result;
+}
+
+%end
+
+// ---------------------------------------------------------------------------
 // HOOK: UILabel (CHI Messenger, khi cong tac sua rieng bat) — CHI thay chu
 // hien thi theo kho ban sua. Cong an toan 1.0.3: ngoai luong chinh thi
 // cho qua nguyen ven, va hook khong con gan gesture / doc cua so nhu
@@ -3482,7 +3654,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.28 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.29 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

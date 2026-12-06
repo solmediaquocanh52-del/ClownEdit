@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.28 gộp hai phía. Messenger (đường vá an toàn): bỏ qua lần giãn khi lệch dưới 1.5pt (hết vụ cao 22 thành 21) và thêm một lượt áp bản sửa ở +0.9 giây khi bong bóng vào khung hình để bắt kịp lần Messenger đặt lại khung lúc cuộn dừng — giảm giật và hết bị ẩn. Facebook: (1) hết nền đen — lớp phủ nay lấy màu nền gần nhất ngay trong cell bài viết thay vì leo lên các lớp chứa của Facebook; (2) hết chữ nhỏ xíu — cỡ chữ được đo lại cho khớp khung chữ thật trên feed (bài chữ to giữ đúng cỡ to), không còn mặc định cứng 16pt.</string>
+			<string>Bản 1.0.29 là bản SOI cho đường sâu Messenger (anh đã chốt đào sâu): chỉ ghi log để tìm khâu Messenger đo kích thước bong bóng — ghi lại các lần sizeThatFits được gọi trên nhãn và khung chứa chữ, danh sách method đo của ba lớp then chốt, cây khung quanh bong bóng kèm màu nền để bắt lớp mang nền thật, và đọc lại khung sau 1.5 giây xem có bị đặt lại không. Sửa thật duy nhất: mở khoá số dòng cho nhãn bong bóng (trước đây nhãn bị khoá 1 dòng nên khung cao bao nhiêu chữ cũng chỉ hiện 1 dòng — nghi phạm chính của lỗi chữ bị cắt). Facebook giữ nguyên 1.0.28.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.28 — Messenger: giãn lệch dưới 1.5pt thì bỏ qua, thêm lượt áp bản sửa +0.9s lúc vào khung hình (giảm giật/ẩn). Facebook: nền lớp phủ lấy từ chính cell (hết nền đen), cỡ chữ đo lại theo khung chữ trên feed (hết chữ nhỏ xíu). Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.29 — Messenger: bản soi đường sâu (ghi log khâu đo kích thước, cây khung và lớp nền, kiểm chứng khung sau 1.5 giây) + mở khoá số dòng cho nhãn bong bóng. Facebook giữ nguyên 1.0.28. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.28</string>
+			<string>ClownEdit 1.0.29</string>
 		</dict>
 	</array>
 </dict>

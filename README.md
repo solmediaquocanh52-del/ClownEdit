@@ -1,8 +1,24 @@
-# ClownEdit 1.0.28 — Messenger: vá giật/ẩn · Facebook: nền + cỡ chữ lớp phủ
+# ClownEdit 1.0.29 — Messenger: bản soi đường sâu + mở khoá số dòng
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.29 thay đổi gì so với 1.0.28
+
+Anh chốt đào đường sâu (15:02). Bản này là BẢN SOI theo kế
+hoạch soi-trước-làm-sau: chỉ ghi log, không đổi hành vi đo kích
+thước. Ba câu hỏi: (1) có ai gọi sizeThatFits: trên MDSLabel /
+MSGMessageBodyView khi hiển thị không; (2) menu method đo kích
+thước của ba lớp then chốt (dump tên method một lần); (3) lớp
+nào mang nền bong bóng thật và khung của nó (dump cây khung kèm
+alpha nền, 2 lần). Kèm kiểm chứng: sau khi giãn khung 1.5s đọc
+lại xem khung có giữ nguyên không. Sửa thật duy nhất (đường vá
+hiện tại): mở khoá số dòng — CEFitBubbleLabelToText đặt
+numberOfLines = 0; toàn bộ code trước giờ chưa bao giờ đặt số
+dòng, mà nhãn khoá 1 dòng thì khung cao bao nhiêu cũng chỉ vẽ 1
+dòng (khớp log 1.0.28: khung đã đặt 273×61 mà chữ vẫn cắt).
+Facebook giữ nguyên 1.0.28.
 
 ## 1.0.28 thay đổi gì so với 1.0.27
 
