@@ -1400,6 +1400,7 @@ static void CEDumpModelObject(id obj, NSString *tag, NSUInteger depth) {
     NSMutableArray *lines = [[NSMutableArray alloc] init];
     [lines addObject:[NSString stringWithFormat:
         @"model(%@): lop %@ (sau %lu)", tag, NSStringFromClass(cls), (unsigned long)depth]];
+    id nestedCandidate = nil;
     Class walkClass = cls;
     NSUInteger classDepth = 0;
     while (walkClass && classDepth < 4 && walkClass != [NSObject class]) {
