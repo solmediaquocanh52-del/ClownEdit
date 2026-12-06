@@ -1,32 +1,19 @@
-// ClownEdit 1.0.24 — Facebook: MODULE SUA THAT (qua man hinh chon
-// chu) + Messenger: co gian trong layoutSubviews.
+// ClownEdit 1.0.25 — Messenger: BO hook layout (gay dung do),
+// chuyen co gian sang "tre sau layout".
 //
-// FACEBOOK — dot pha o log 1.0.23 (13:17): man hinh chon chu cua
-// Facebook giu san toan bo doan chu duoc an giu trong bien
-// _attributedString (NSAttributedString) cua
-// FBRichTextSelectionViewController, kem _textView la
-// FBRichTextSelectionTextView. Dung y tuong cua anh (13:19): loi
-// dung chinh diem chon chu/copy nay de sua.
-//   - Diem vao: man hinh chon chu xuat hien -> doc _attributedString
-//     (chu goc) -> hien nut noi "Sua hien thi" o tang cua so.
-//   - Bang sua: dung lai bang sua cua Messenger (nhan dich = nil,
-//     che do Facebook): luu vao kho theo chu goc.
-//   - Ap len feed: chu trong cell van do lop C++ ve (FBRichTextLayer)
-//     nen khong sua truc tiep duoc; thay vao do, PHU mot lop chu moi
-//     (CATextLayer, nen mau feed, font/mau lay tu _attributedString)
-//     de dung khung cua FBRichTextLayer lon nhat trong cell ma
-//     noi dung tro giup (accessibilityLabel) cua cell chua chu goc.
-//     Lop phu nam TRONG cell nen cuon theo cell; cell tai su dung
-//     thi lop phu bi go va danh gia lai. Ap khi: luu xong, dong man
-//     hinh chon chu, va cell vao man hinh (chi khi kho co ban sua).
-//   - Cum do cell/component/layer cu VAN TAT (thu pham vang app).
+// Loi 1.0.24 (anh bao 13:34-13:37): Messenger DUNG DO. Nguyen
+// nhan: hook layoutSubviews cua MSGMessageBodyView + viec doi
+// khung ngay trong luc sap xep tao vong lap layout — Messenger
+// sap theo chu goc, module gian theo chu sua, khung doi lam phat
+// sinh lan sap xep moi, cu the mai -> dung do ca app.
 //
-// MESSENGER — vi sao 1.0.19/1.0.23 chua chua xong loi chu dai bi
-// cat: moi khung em dat deu bi LightSpeed ghi de o lan layout ke
-// tiep (no tu tinh khung theo chu GOC). 1.0.24 chuyen vao dung diem
-// LightSpeed phai di qua: hook layoutSubviews cua
-// MSGMessageBodyView — ngay sau khi no sap xep xong, neu nhan dang
-// giu chu SUA thi co gian lai tai cho. Log KHONG chua noi dung.
+// 1.0.25: (1) GO BO hook layoutSubviews hoan toan. (2) Co gian
+// chuyen sang nhip TRE: moi lan hook UILabel thay chu (va moi lan
+// ap ban sua), len lich co gian sau +0.05s va +0.35s — luc do lan
+// sap xep cua Messenger da xong, khong con ai ghi de, va viec doi
+// khung khong nam trong luc sap xep nen khong tao vong lap. Khi
+// cuon, cell dung lai thi hook lai kich hoat nhip tre nay.
+// Facebook giu nguyen module 1.0.24. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -46,7 +33,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.24";
+static NSString * const CETweakVersion = @"1.0.25";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -120,6 +107,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 - (void)dumpSelectionVC:(UIViewController *)controller;
 - (void)fbEditPillTapped;
 - (void)applyFBCoversDelayed;
+- (void)fitLabelDelayed:(UILabel *)label;
 @end
 
 @interface CEEditGestureHandler : NSObject
@@ -1660,6 +1648,11 @@ static BOOL CEApplyStoredEditToLabel(UILabel *label) {
     }
     CESetApplying(NO);
     CEFitBubbleLabelToText(label);
+    // 1.0.25: them nhip tre de lan sap xep sau do khong ghi de.
+    [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
+                                        withObject:label afterDelay:0.05];
+    [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
+                                        withObject:label afterDelay:0.35];
     return YES;
 }
 
@@ -1984,6 +1977,14 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
             (unsigned long)richCount]];
     }
     CEWriteLogLines(lines);
+}
+
+- (void)fitLabelDelayed:(UILabel *)label {
+    // 1.0.25: co gian TRE sau layout — chi ap khi nhan van dang
+    // giu chu sua (cell co the da tai su dung cho tin khac).
+    if (!label || !gCEEditEnabled) return;
+    if (!CEIsReplacementText(label.text)) return;
+    CEFitBubbleLabelToText(label);
 }
 
 - (void)applyFBCoversDelayed {
@@ -2907,7 +2908,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.24-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.25-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3150,27 +3151,6 @@ static void CEInstallBadgeIfNeeded(void) {
 
 %end
 
-// ---------------------------------------------------------------------------
-// HOOK (1.0.24): MSGMessageBodyView layoutSubviews — diem LightSpeed
-// phai di qua moi lan sap xep bong bong. Ngay sau khi no sap xong,
-// neu nhan dang giu CHU SUA thi co gian lai tai cho (cac khung dat
-// tu noi khac deu bi lan layout nay ghi de — loi 1.0.19/1.0.23).
-// ---------------------------------------------------------------------------
-%hook MSGMessageBodyView
-
-- (void)layoutSubviews {
-    %orig;
-    if (!gCEEditEnabled) return;
-    @try {
-        UILabel *label = CEFindBubbleLabel((UIView *)self);
-        if (label && CEIsReplacementText(label.text)) {
-            CEFitBubbleLabelToText(label);
-        }
-    } @catch (NSException *exception) {
-    }
-}
-
-%end
 
 // ---------------------------------------------------------------------------
 // HOOK: bang / luoi tai nap du lieu (giu tu 1.0.0, da bo hook
@@ -3308,9 +3288,14 @@ static void CEInstallBadgeIfNeeded(void) {
             CESetApplying(YES);
             %orig(replacement);
             CESetApplying(NO);
-            // 1.0.23: co gian ngay tai day — day la duong bong
-            // bong that trong doan chat nhan chu sua.
-            CEFitBubbleLabelToText(label);
+            // 1.0.25: co gian TRE (sau khi Messenger sap xep
+            // xong) — co gian ngay tai day bi lan layout ke tiep
+            // ghi de (1.0.23), con co gian trong layout thi gay
+            // dung do (1.0.24).
+            [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
+                                                withObject:label afterDelay:0.05];
+            [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
+                                                withObject:label afterDelay:0.35];
         } else {
             %orig;
         }
@@ -3341,8 +3326,11 @@ static void CEInstallBadgeIfNeeded(void) {
             CESetApplying(YES);
             %orig(substituted);
             CESetApplying(NO);
-            // 1.0.23: co gian ngay tai day (nhu setText).
-            CEFitBubbleLabelToText(label);
+            // 1.0.25: co gian TRE (nhu setText).
+            [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
+                                                withObject:label afterDelay:0.05];
+            [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
+                                                withObject:label afterDelay:0.35];
         } else {
             %orig;
         }
@@ -3414,7 +3402,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.24 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.25 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

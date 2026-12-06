@@ -1,8 +1,24 @@
-# ClownEdit 1.0.24 — Facebook: module sửa thật + Messenger: co giãn tại layout
+# ClownEdit 1.0.25 — Messenger: bỏ hook layout (đứng đơ), co giãn trễ
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.25 thay đổi gì so với 1.0.24
+
+Lỗi 1.0.24 (anh báo 13:34–13:37): Messenger đứng đơ. Nguyên
+nhân: hook layoutSubviews của MSGMessageBodyView + việc đổi
+khung ngay trong lúc sắp xếp tạo vòng lặp layout — Messenger sắp
+theo chữ gốc, module giãn theo chữ sửa, khung đổi làm phát sinh
+lần sắp xếp mới, cứ thế mãi → đơ cả app.
+
+1.0.25: (1) gỡ bỏ hook layoutSubviews hoàn toàn. (2) Co giãn
+chuyển sang nhịp trễ: mỗi lần hook UILabel thay chữ (và mỗi lần
+áp bản sửa), lên lịch co giãn sau +0.05s và +0.35s — lúc đó lần
+sắp xếp của Messenger đã xong, không còn ai ghi đè, và việc đổi
+khung không nằm trong lúc sắp xếp nên không tạo vòng lặp. Khi
+cuộn, cell dựng lại thì hook lại kích hoạt nhịp trễ này. Facebook
+giữ nguyên module 1.0.24.
 
 ## 1.0.24 thay đổi gì so với 1.0.23
 
