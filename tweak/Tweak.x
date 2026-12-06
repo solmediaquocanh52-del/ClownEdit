@@ -1,26 +1,17 @@
-// ClownEdit 1.0.35 — Facebook: mau nen = trung vi dai vang
-// quanh khoi chu + ghim theo chu goc. Messenger: GO ngoi
-// layoutSubviews cua 1.0.34, ve trang thai yen cua 1.0.33.
+// ClownEdit 1.0.36 — duong A (anh chot): SOI TANG MODEL cua
+// Messenger. Chi doc, khong sua hanh vi nao.
 //
-// Log 1.0.34 ket toi ca hai mat:
-// FACEBOOK (phien 18:11, che do toi): mot pixel don le nhay
-// lung tung tren bai chu to co nen trang tri — cung mot ban
-// sua ma cac lan phu lay ra #FFF288, #252728, #000000,
-// #1C1C1C. Ban nay: ve vung quanh khoi chu (mo rong 14pt),
-// gom pixel o DAI VANH giua khung mo rong va khoi chu (chac
-// chan nen, khong dinh chu), lay TRUNG VI tung kenh (chiu
-// duoc diem nhieu), va GHIM mau theo chu goc — lay mot lan
-// dung thi dung mai, khong lay lai moi lan cuon. Chuoi lop
-// chi con la du phong khi doc vanh that bai.
-// MESSENGER (phien 18:10): ngoi layout cua 1.0.34 chay nhung
-// DAO DONG — khoang 13 vong kich-hoat/gian trong mot giay:
-// LightSpeed dat lai khung, ngoi gian lai, chinh thay doi
-// chieu cao cua minh lam layout chay lai, lai bi dat lai.
 // Bang chung 1.0.19–1.0.34 da dut: phau thuat khung hau ky
-// khong thang duoc vong layout cua LightSpeed. Ban nay go
-// ngoi (het nhap nhay), giu cac nhip gian vao cell/luu cua
-// 1.0.33; huong Messenger tiep theo cho anh chot. Log KHONG
-// chua noi dung.
+// khong thang duoc vong layout cua LightSpeed (khung chi yen
+// khi khong co layout chay; ngoi layout cua 1.0.34 dao dong
+// 13 vong/giay). Duong con lai: sua chu ngay trong doi tuong
+// MODEL ma LightSpeed tu do — no se tu gian bong bong + nen
+// dung chuan. Ban nay la vong SOI: dump cau truc (ten ivar,
+// kieu, DO DAI chuoi — khong noi dung; properties; method
+// lien quan text/row) cua (1) doi tuong _messageRow ma overlay
+// an giu dang giu, va (2) chinh MSGMessageRowCell de tim moc
+// noi sang model tu cell (phuc vu cac lan dung hinh khi cuon).
+// Facebook giu nguyen 1.0.35. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -40,7 +31,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.35";
+static NSString * const CETweakVersion = @"1.0.36";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -116,6 +107,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 - (void)applyFBCoversDelayed;
 - (void)fitLabelDelayed:(UILabel *)label;
 - (void)verifyFitDelayed:(UILabel *)label;
+- (void)dumpMessageRow:(id)row;
 @end
 
 @interface CEEditGestureHandler : NSObject
@@ -1390,6 +1382,93 @@ static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *present
 // file. Diem vao sua nay la nut noi editPillTapped trong CEProbeHelper.)
 
 // ---------------------------------------------------------------------------
+// SOI MODEL (1.0.36, duong A): dump cau truc mot doi tuong —
+// ten ivar + kieu + (voi chuoi) DO DAI; properties; method
+// lien quan text/body/content/row/configure/model. Sau 1 tang
+// vao doi tuong long co ten lop chua "Message" (ung vien model
+// tin nhan). CHI DOC.
+// ---------------------------------------------------------------------------
+static void CEDumpModelObject(id obj, NSString *tag, NSUInteger depth) {
+    if (!obj) return;
+    Class cls = [obj class];
+    NSMutableArray *lines = [[NSMutableArray alloc] init];
+    [lines addObject:[NSString stringWithFormat:
+        @"model(%@): lop %@ (sau %lu)", tag, NSStringFromClass(cls), (unsigned long)depth]];
+    unsigned int ivarCount = 0;
+    Ivar *ivars = class_copyIvarList(cls, &ivarCount);
+    id nestedCandidate = nil;
+    for (unsigned int i = 0; i < ivarCount && i < 70; i++) {
+        const char *name = ivar_getName(ivars[i]);
+        const char *type = ivar_getTypeEncoding(ivars[i]);
+        NSString *desc = @"";
+        if (type && type[0] == '@') {
+            @try {
+                id value = object_getIvar(obj, ivars[i]);
+                if ([value isKindOfClass:[NSString class]]) {
+                    desc = [NSString stringWithFormat:@" = chuoi dai %lu",
+                        (unsigned long)[(NSString *)value length]];
+                } else if ([value isKindOfClass:[NSAttributedString class]]) {
+                    desc = [NSString stringWithFormat:@" = chuoi dinh dang dai %lu",
+                        (unsigned long)[(NSAttributedString *)value length]];
+                } else if (value) {
+                    desc = [NSString stringWithFormat:@" = %@",
+                        NSStringFromClass([value class])];
+                    if (depth == 0 && !nestedCandidate &&
+                        [NSStringFromClass([value class]) rangeOfString:@"Message"].location != NSNotFound &&
+                        ![value isKindOfClass:[UIView class]] &&
+                        ![value isKindOfClass:[UIViewController class]]) {
+                        nestedCandidate = value;
+                    }
+                } else {
+                    desc = @" = nil";
+                }
+            } @catch (NSException *exception) {
+                desc = @" = <loi doc>";
+            }
+        }
+        [lines addObject:[NSString stringWithFormat:@"  ivar %s : %s%@",
+            name ?: "?", type ?: "?", desc]];
+    }
+    if (ivars) free(ivars);
+    unsigned int propCount = 0;
+    objc_property_t *props = class_copyPropertyList(cls, &propCount);
+    NSMutableArray *propNames = [[NSMutableArray alloc] init];
+    for (unsigned int i = 0; i < propCount && i < 50; i++) {
+        [propNames addObject:[NSString stringWithUTF8String:property_getName(props[i])]];
+    }
+    if (props) free(props);
+    if ([propNames count] > 0) {
+        [lines addObject:[NSString stringWithFormat:@"  properties (%lu): %@",
+            (unsigned long)[propNames count], [propNames componentsJoinedByString:@", "]]];
+    }
+    unsigned int methodCount = 0;
+    Method *methods = class_copyMethodList(cls, &methodCount);
+    NSMutableArray *rel = [[NSMutableArray alloc] init];
+    for (unsigned int i = 0; i < methodCount && [rel count] < 40; i++) {
+        NSString *mname = NSStringFromSelector(method_getName(methods[i]));
+        NSString *low = [mname lowercaseString];
+        if ([low rangeOfString:@"text"].location != NSNotFound ||
+            [low rangeOfString:@"body"].location != NSNotFound ||
+            [low rangeOfString:@"content"].location != NSNotFound ||
+            [low rangeOfString:@"row"].location != NSNotFound ||
+            [low rangeOfString:@"configure"].location != NSNotFound ||
+            [low rangeOfString:@"model"].location != NSNotFound) {
+            [rel addObject:mname];
+        }
+    }
+    if (methods) free(methods);
+    if ([rel count] > 0) {
+        [lines addObject:[NSString stringWithFormat:@"  method lien quan (%lu): %@",
+            (unsigned long)[rel count], [rel componentsJoinedByString:@", "]]];
+    }
+    CEWriteLogLines(lines);
+    if (nestedCandidate) {
+        CEDumpModelObject(nestedCandidate,
+            [tag stringByAppendingString:@"+nested"], depth + 1);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // CO GIAN BONG BONG (1.0.19): sau khi thay chu, do lai kich thuoc chu
 // va co gian MSGMessageBodyView + nhan theo, giu nguyen phan dem
 // (padding) ma Messenger da dat. Thieu buoc nay, chu sua dai bi ep
@@ -2236,6 +2315,12 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
     if ([cellClass isEqualToString:@"MSGMessageRowCell"]) {
         CEDumpMeasureMethodsOnce();
         CEDumpBubbleFramesOnce(cell);
+        // 1.0.36 (duong A): dump ivar cua cell, tim moc model.
+        static NSUInteger cellDumpCount = 0;
+        if (cellDumpCount < 2) {
+            cellDumpCount++;
+            CEDumpModelObject(cell, @"rowcell", 0);
+        }
     }
 }
 
@@ -2420,6 +2505,17 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
             (mDrawSub && mDrawBase && method_getImplementation(mDrawSub) != method_getImplementation(mDrawBase)) ? 1 : 0,
             (mRectSub && mRectBase && method_getImplementation(mRectSub) != method_getImplementation(mRectBase)) ? 1 : 0]);
     }
+}
+
+- (void)dumpMessageRow:(id)row {
+    // 1.0.36: dump model cua overlay — toi da 3 doi tuong khac
+    // nhau moi phien.
+    static NSUInteger dumpCount = 0;
+    static __weak id lastDumped = nil;
+    if (!row || dumpCount >= 3 || row == lastDumped) return;
+    dumpCount++;
+    lastDumped = row;
+    CEDumpModelObject(row, @"overlay-row", 0);
 }
 
 - (void)fitLabelDelayed:(UILabel *)label {
@@ -3354,7 +3450,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.35-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.36-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3531,6 +3627,13 @@ static void CEInstallBadgeIfNeeded(void) {
             [className isEqualToString:@"MSGMessageLongPressOverlayViewController"]) {
             gCECurrentOverlay = controller;
             CEInstallEditPillIfNeeded(controller);
+            // 1.0.36 (duong A): soi model cua tin bi an giu.
+            id ceRow = CEIvarValue(controller, "_messageRow");
+            if (ceRow) {
+                [[CEProbeHelper sharedHandler] performSelector:@selector(dumpMessageRow:)
+                                                    withObject:ceRow
+                                                    afterDelay:0.3];
+            }
             if (firstTime) {
                 [[CEProbeHelper sharedHandler] performSelector:@selector(dumpOverlayNow:)
                                                     withObject:controller
@@ -3909,7 +4012,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.35 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.36 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

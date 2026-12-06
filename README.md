@@ -1,8 +1,16 @@
-# ClownEdit 1.0.35 — FB: trung vị dải vành + ghim màu; Messenger: gỡ ngòi dao động
+# ClownEdit 1.0.36 — Messenger đường A: soi tầng model (chỉ đọc)
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.36 thay đổi gì so với 1.0.35
+
+Vòng SOI của đường A (anh chốt): dump cấu trúc đối tượng
+_messageRow của overlay ấn giữ + MSGMessageRowCell — ivar
+(tên/kiểu/độ dài chuỗi), properties, method liên quan
+text/row — tìm trường chữ LightSpeed tự đo và móc nối model
+từ cell. Chỉ đọc, không đổi hành vi. Facebook giữ 1.0.35.
 
 ## 1.0.35 thay đổi gì so với 1.0.34
 
