@@ -1,8 +1,23 @@
-# ClownEdit 1.0.22 — Facebook: dò màn hình chọn chữ
+# ClownEdit 1.0.23 — Messenger: co giãn trong hook + Facebook: dò màn hình chọn chữ
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.23 thay đổi gì so với 1.0.22
+
+Hai việc trong một bản (anh dặn 13:07 fix luôn lỗi Messenger):
+
+1. Messenger — sửa tận gốc lỗi chữ dài hiện không đủ: bản sửa co
+giãn 1.0.19 chỉ chạy ở lúc lưu trong bảng sửa và lúc áp lại khi
+cell vào lại màn hình. Nhưng bong bóng thật trong đoạn chat nhận
+chữ sửa qua hook UILabel (Messenger tự gán lại chữ khi dựng hình)
+— đường đó trước đây không co giãn, nên chữ dài vẫn bị ép vào
+khung cũ. 1.0.23 gắn việc co giãn ngay sau mỗi lần hook thay chữ
+(cả setText lẫn setAttributedText), và siết lại: chỉ co giãn khi
+nhãn thật sự nằm trong MSGMessageBodyView.
+
+2. Facebook — giữ nguyên vòng dò màn hình chọn chữ của 1.0.22.
 
 ## 1.0.22 thay đổi gì so với 1.0.21
 

@@ -1,20 +1,19 @@
-// ClownEdit 1.0.22 — Facebook: do rieng man hinh chon chu.
+// ClownEdit 1.0.23 — Messenger: co gian ngay trong hook gan chu
+// + Facebook: do man hinh chon chu.
 //
-// Anh chot 2026-12-06 13:06: "tim cach fix sua dc di em" — phai
-// sua duoc tren Facebook. Duong du lieu ObjC da het (chu nam phia
-// C++ o moi tang), nhung con mot cua chua ai mo: khi anh AN GIU
-// mot doan chu tren Facebook, chinh Facebook mo man hinh chon chu
-// rieng (FBRichTextSelectionViewController) — man hinh do bat buoc
-// phai biet doan chu dang chon, va no la code ObjC cua Facebook.
+// MESSENGER (anh nhac lai 13:07 — loi chu dai hien khong du): ban
+// sua co gian 1.0.19 chi chay o luc luu trong bang sua va luc ap
+// lai khi cell vao lai man hinh. Nhung bong bong that trong doan
+// chat nhan chu sua qua HOOK UILabel (Messenger tu gan lai chu khi
+// dung hinh) — duong do truoc day KHONG co gian, nen chu dai van
+// bi ep vao khung cu. 1.0.23 gan viec co gian ngay sau moi lan
+// hook thay chu (ca setText lan setAttributedText), va siet lai:
+// chi co gian khi nhan that su nam trong MSGMessageBodyView.
 //
-// 1.0.22 chi lam mot viec nhe va an toan: khi man hinh chon chu
-// xuat hien, mo cau truc bien (ivar) cua chinh no — ten bien, kieu,
-// va DO DAI cua moi chuoi no giu (khong ghi noi dung). Neu chu nam
-// o day thi co duong doc chu goc -> mo bang sua -> ve chu moi de
-// len dung vi tri do (lop ve de nam trong cell nen cuon theo
-// cell). Cum may do cu (do cell/component/layer) VAN TAT — chinh
-// no gay vang o 1.0.19/1.0.20, da kiem chung o 1.0.21. Messenger
-// giu nguyen. Log KHONG chua noi dung.
+// FACEBOOK: giu nguyen vong do man hinh chon chu cua 1.0.22 (mo
+// cau truc FBRichTextSelectionViewController khi an giu chu — cua
+// cuoi cung chua mo de tim chu goc). Cum do cell cu VAN TAT.
+// Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -33,7 +32,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.22";
+static NSString * const CETweakVersion = @"1.0.23";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1305,7 +1304,9 @@ static void CEFitBubbleLabelToText(UILabel *label) {
     while (body && ![NSStringFromClass([body class]) isEqualToString:@"MSGMessageBodyView"]) {
         body = body.superview;
     }
-    if (!body) body = label.superview;
+    // 1.0.23: siet — chi co gian nhan that su nam trong
+    // MSGMessageBodyView (truoc day du phong superview truc tiep,
+    // qua rong khi goi tu hook).
     if (!body) return;
     UIView *cell = body;
     while (cell && ![cell isKindOfClass:[UICollectionViewCell class]] &&
@@ -2590,7 +2591,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.22-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.23-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2965,6 +2966,9 @@ static void CEInstallBadgeIfNeeded(void) {
             CESetApplying(YES);
             %orig(replacement);
             CESetApplying(NO);
+            // 1.0.23: co gian ngay tai day — day la duong bong
+            // bong that trong doan chat nhan chu sua.
+            CEFitBubbleLabelToText(label);
         } else {
             %orig;
         }
@@ -2995,6 +2999,8 @@ static void CEInstallBadgeIfNeeded(void) {
             CESetApplying(YES);
             %orig(substituted);
             CESetApplying(NO);
+            // 1.0.23: co gian ngay tai day (nhu setText).
+            CEFitBubbleLabelToText(label);
         } else {
             %orig;
         }
@@ -3066,7 +3072,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.22 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.23 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

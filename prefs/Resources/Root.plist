@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.22 đi tìm đường sửa trên Facebook qua màn hình chọn chữ của chính Facebook: khi ấn giữ một đoạn chữ, Facebook mở màn hình chọn chữ riêng — màn hình đó bắt buộc phải biết đoạn chữ đang chọn. Bản này (nhẹ, một lần duy nhất) mổ cấu trúc biến của màn hình chọn chữ khi nó xuất hiện: tên biến, kiểu, và độ dài của mọi chuỗi nó giữ. Nếu chữ nằm ở đây thì sẽ có đường đọc chữ gốc, mở bảng sửa và vẽ chữ mới đè đúng vị trí. Cụm máy dò cũ vẫn tắt (nó là thủ phạm gây văng ở 1.0.19/1.0.20). Messenger giữ nguyên. Cách giúp: mở Facebook, ấn giữ một đoạn chữ trong bài viết cho hiện màn hình chọn chữ, đợi vài giây, đóng lại, rồi xuất log gửi lại.</string>
+			<string>Bản 1.0.23 gồm hai việc: (1) Messenger — sửa tận gốc lỗi chữ dài hiện không đủ: việc co giãn bong bóng nay chạy ngay trong hook gán chữ (đường bong bóng thật trong đoạn chat nhận chữ sửa), trước đây nó chỉ chạy lúc lưu trong bảng sửa nên khung vẫn bị ép theo chữ gốc; (2) Facebook — dò màn hình chọn chữ của chính Facebook khi ấn giữ (mổ cấu trúc biến của nó để tìm nơi giữ chữ gốc). Cụm dò cell cũ của Facebook vẫn tắt. Cách thử Messenger: sửa một tin ngắn thành đoạn dài mấy chục từ, bong bóng phải nở ra hiện đủ chữ ngay trong đoạn chat. Cách giúp Facebook: ấn giữ một đoạn chữ cho hiện màn hình chọn chữ, đợi vài giây, đóng lại, xuất log gửi lại.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.22 — Facebook: dò màn hình chọn chữ của Facebook (mổ cấu trúc biến của FBRichTextSelectionViewController khi ấn giữ chữ) để tìm đường sửa thật; cụm dò cũ vẫn tắt. Messenger giữ nguyên. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.23 — Messenger: co giãn bong bóng ngay trong hook gán chữ (sửa tận gốc lỗi chữ dài hiện không đủ); Facebook: dò màn hình chọn chữ khi ấn giữ. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.22</string>
+			<string>ClownEdit 1.0.23</string>
 		</dict>
 	</array>
 </dict>
