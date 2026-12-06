@@ -1,26 +1,19 @@
-// ClownEdit 1.0.32 — Messenger: co gian ca MSGMessageBubbleView
-// (tam nen that cua bong bong) theo body.
+// ClownEdit 1.0.33 — hai mat tran "thay dai ma hien it":
 //
-// Log soi cua anh (phien Messenger tren 1.0.30, 16:40) tra loi
-// het ba cau hoi mo tu 1.0.29:
-// (1) sizeThatFits: KHONG bao gio duoc goi tren MDSLabel hay
-// MSGMessageBodyView du cell dung hinh lien tuc — cua do kich
-// thuoc o tang view CHET; LightSpeed do o tang component/model.
-// (2) TAM NEN TIM THAY: MSGMessageBubbleView la ANH EM cua body
-// (cung con cua MSGPassThroughUIView), ben trong co UIView +
-// MDSGeneratedImageView (hinh bong bong la mot tam ANH) — moi
-// ban co gian tu 1.0.19 chi doi khung cay con cua body nen nen
-// khong bao gio doi theo. Ban nay tinh phan dem cua bubble
-// quanh body (toa do cell), roi gian/thu bubble + cac lop
-// full-bleed ben trong no cung luc voi body. Anh bong bong la
-// anh raster nen se bi keo gian theo khung moi.
-// (3) Khung: moi lan cell dung hinh, LightSpeed dat lai chu +
-// khung theo model goc, tweak thay + gian lai; doc chung sau
-// 1.5s bat ca hai trang thai, va sau khi luu thi khung
-// 255x41 giu nguyen qua mot phut luot — gian dung la BỀN giua
-// cac lan dung hinh. soDong=0 da chac (mo khoa 1 dong cua
-// 1.0.29 hoat dong). Facebook giu nguyen 1.0.31. Log KHONG
-// chua noi dung.
+// FACEBOOK (thay that, tim thay trong code): chieu cao lop phu
+// tu 1.0.24 lay theo fit.height — do la kich thuoc cua chu GOC
+// do o vong thu co chu, khong phai chu moi. Chu moi dai hon ->
+// xuong dong vuot khung -> cac dong duoi bi cat. Ban nay do
+// rieng chu MOI trong chieu rong khoi chu va cho lop phu cao
+// theo no; dong DA PHU ghi them "cao phu".
+// MESSENGER (soi tiep): log da chung khung nhan/body gian dung
+// va ben (255x41, soDong=0) ma anh van thay it chu — con mot
+// khau chua soi: khau VE cua MDSLabel. Dong kiem chung sau
+// 1.5s nay ghi them "soi-ve": khung chu thuc te nhan se ve
+// (textRectForBounds), lineBreakMode, chuoi khung + co clip
+// cua cac view cha, va MDSLabel co ghi de drawTextInRect /
+// textRectForBounds hay khong. Messenger giu nguyen co che
+// 1.0.32, Facebook giu pixel 1.0.31. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -40,7 +33,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.32";
+static NSString * const CETweakVersion = @"1.0.33";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1919,16 +1912,24 @@ static void CEFBApplyCoversToCell(UIView *cell) {
     }
     cover.backgroundColor = bg.CGColor;
     CGRect frame = rich.frame;
-    frame.size.height = MAX(frame.size.height, ceil(fit.height) + 4.0);
+    // 1.0.33: chieu cao lop phu theo CHU MOI — fit.height la
+    // kich thuoc chu GOC (do o vong thu co chu); chu moi dai
+    // hon thi cac dong duoi vuot khung va bi cat.
+    CGSize needNew = [replacement boundingRectWithSize:CGSizeMake(frame.size.width, CGFLOAT_MAX)
+        options:NSStringDrawingUsesLineFragmentOrigin
+        attributes:@{NSFontAttributeName: font} context:nil].size;
+    frame.size.height = MAX(frame.size.height,
+        MAX(ceil(fit.height), ceil(needNew.height)) + 4.0);
     cover.frame = frame;
     [rich.superlayer addSublayer:cover];
     CEWriteLogLine([NSString stringWithFormat:
-        @"phu-fb: DA PHU cell %@ — goc dai %lu -> moi dai %lu, co chu ~%.0f, nen=%@(%@), chedo=%@",
+        @"phu-fb: DA PHU cell %@ — goc dai %lu -> moi dai %lu, co chu ~%.0f, nen=%@(%@), chedo=%@, cao phu=%.0f",
         NSStringFromClass([cell class]),
         (unsigned long)[matched length], (unsigned long)[replacement length],
         (double)font.pointSize, CEFBHexForColor(bg), bgSource,
         ceStyle == UIUserInterfaceStyleDark ? @"toi" :
-            (ceStyle == UIUserInterfaceStyleLight ? @"sang" : @"?")]);
+            (ceStyle == UIUserInterfaceStyleLight ? @"sang" : @"?"),
+        (double)frame.size.height]);
 }
 
 static void CEFBApplyCoversInWindow(UIWindow *window) {
@@ -2334,6 +2335,41 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
         (double)label.frame.size.width, (double)label.frame.size.height,
         (double)(body ? body.frame.size.width : -1),
         (double)(body ? body.frame.size.height : -1)]);
+    // 1.0.33: soi khau VE — khung chu thuc te nhan se ve, che
+    // do cat dong, chuoi khung/co-clip cua cac view cha, va
+    // MDSLabel co ghi de hai ham ve cua UILabel khong.
+    CGRect tr = [label textRectForBounds:label.bounds limitedToNumberOfLines:0];
+    NSMutableString *chain = [NSMutableString string];
+    UIView *walk = label.superview;
+    NSUInteger chainSteps = 0;
+    while (walk && chainSteps < 7) {
+        chainSteps++;
+        [chain appendFormat:@"%@ %.0fx%.0f%@; ",
+            NSStringFromClass([walk class]),
+            (double)walk.frame.size.width, (double)walk.frame.size.height,
+            walk.clipsToBounds ? @" CLIP" : @""];
+        if ([walk isKindOfClass:[UICollectionViewCell class]] ||
+            [walk isKindOfClass:[UITableViewCell class]]) break;
+        walk = walk.superview;
+    }
+    CEWriteLogLine([NSString stringWithFormat:
+        @"soi-ve: khung ve chu {%.0f,%.0f} / khung nhan {%.0f,%.0f}, lineBreak=%ld | %@",
+        (double)tr.size.width, (double)tr.size.height,
+        (double)label.frame.size.width, (double)label.frame.size.height,
+        (long)label.lineBreakMode, chain]);
+    static BOOL overrideDumped = NO;
+    if (!overrideDumped) {
+        overrideDumped = YES;
+        Method mDrawSub = class_getInstanceMethod([label class], @selector(drawTextInRect:));
+        Method mDrawBase = class_getInstanceMethod([UILabel class], @selector(drawTextInRect:));
+        Method mRectSub = class_getInstanceMethod([label class], @selector(textRectForBounds:limitedToNumberOfLines:));
+        Method mRectBase = class_getInstanceMethod([UILabel class], @selector(textRectForBounds:limitedToNumberOfLines:));
+        CEWriteLogLine([NSString stringWithFormat:
+            @"soi-ve: %@ ghi de drawTextInRect=%d textRect=%d",
+            NSStringFromClass([label class]),
+            (mDrawSub && mDrawBase && method_getImplementation(mDrawSub) != method_getImplementation(mDrawBase)) ? 1 : 0,
+            (mRectSub && mRectBase && method_getImplementation(mRectSub) != method_getImplementation(mRectBase)) ? 1 : 0]);
+    }
 }
 
 - (void)fitLabelDelayed:(UILabel *)label {
@@ -3268,7 +3304,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.32-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.33-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3823,7 +3859,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.32 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.33 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

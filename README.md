@@ -1,8 +1,19 @@
-# ClownEdit 1.0.32 — Messenger: co giãn cả tấm nền bong bóng
+# ClownEdit 1.0.33 — "thay dài hiện ít": FB cao theo chữ mới + soi khâu vẽ Messenger
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.33 thay đổi gì so với 1.0.32
+
+Facebook (thay thật, tìm trong code): chiều cao lớp phủ lấy
+theo fit.height = kích thước chữ GỐC — chữ mới dài hơn là
+dòng dưới vượt khung, bị cắt. Nay đo riêng chữ mới, lớp phủ
+cao theo nó; log ghi thêm "cao phu". Messenger (soi tiếp):
+khung đã chứng đúng/bền mà chữ vẫn hiện ít — nhịp kiểm chứng
+nay ghi "soi-ve": khung vẽ chữ thực tế của nhãn, lineBreak,
+chuỗi khung + cờ clip của view cha, MDSLabel có ghi đè hàm
+vẽ không. Gộp nguyên 1.0.32 + 1.0.31.
 
 ## 1.0.32 thay đổi gì so với 1.0.31
 

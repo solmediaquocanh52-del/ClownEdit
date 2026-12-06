@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.32 chữa đúng thủ phạm "nền không đổi" của Messenger mà log soi đã chụp được: tấm nền màu của bong bóng nằm ở MSGMessageBubbleView — view anh em của cụm chữ, chứa một tấm ảnh bong bóng (MDSGeneratedImageView) — trong khi mọi bản trước chỉ giãn cụm chữ. Nay mỗi lần co giãn, tấm nền cũng giãn/thu theo với đúng phần đệm quanh chữ, các lớp phủ kín bên trong nó đi theo. Log soi cũng kết luận: cửa đo sizeThatFits không bao giờ được Messenger gọi (đường sâu ở tầng view đã đóng), còn khung giãn được giữ bền giữa các lần dựng hình. Facebook giữ nguyên 1.0.31.</string>
+			<string>Bản 1.0.33 trị tiếp lỗi "thay chữ dài mà hiện ít chữ" ở cả hai app. Facebook (thay thật): chiều cao lớp phủ trước nay lấy theo kích thước của chữ GỐC đo ở vòng thử cỡ chữ — chữ mới dài hơn là các dòng dưới vượt khung và bị cắt; nay đo riêng chữ mới và cho lớp phủ cao theo nó. Messenger (soi khâu cuối): log đã chứng khung giãn đúng và bền mà chữ vẫn hiện ít, nên bản này ghi thêm dòng "soi-ve" ở nhịp kiểm chứng — khung chữ thực tế nhãn sẽ vẽ, chế độ cắt dòng, chuỗi khung và cờ cắt của các view cha, và nhãn MDSLabel có tự ghi đè hàm vẽ hay không — để kết tội đúng khâu vẽ. Messenger giữ cơ chế giãn cả tấm nền của 1.0.32, Facebook giữ cách đọc pixel của 1.0.31.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.32 — Messenger: co giãn cả tấm nền MSGMessageBubbleView theo cụm chữ (thủ phạm "nền không đổi" đã chụp được trong log soi); cửa sizeThatFits kết luận đóng. Facebook giữ nguyên bản pixel 1.0.31. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.33 — Facebook: chiều cao lớp phủ theo chữ MỚI (trước lấy theo chữ gốc nên dòng dưới bị cắt); Messenger: thêm soi khâu vẽ của nhãn (soi-ve). Gộp cả giãn tấm nền Messenger 1.0.32 và pixel nền Facebook 1.0.31. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.32</string>
+			<string>ClownEdit 1.0.33</string>
 		</dict>
 	</array>
 </dict>
