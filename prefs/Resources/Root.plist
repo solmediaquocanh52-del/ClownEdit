@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.36 là vòng SOI của đường A anh đã chốt cho Messenger: dump cấu trúc đối tượng model của tin bị ấn giữ (_messageRow trong overlay) và của chính ô tin MSGMessageRowCell — tên biến, kiểu, độ dài chuỗi (không nội dung), thuộc tính và các method liên quan chữ — để tìm trường chữ mà Messenger tự đo kích thước và móc nối model từ ô tin. Chỉ đọc, không đổi hành vi nào. Facebook giữ nguyên bản nền trung vị của 1.0.35.</string>
+			<string>Bản 1.0.37 gồm hai việc. Facebook: lớp phủ thôi là tấm màu phẳng — nay nền của nó là GRADIENT dọc tái tạo từ chính nền thật hai bên khối chữ (trung vị theo 6 sọc ngang, ghim theo chữ gốc), nên bài chữ to nền gradient/ảnh hết lộ hình chữ nhật phẳng; không lấy được sọc mới lui về màu phẳng. Messenger: soi model vòng 2 — dump biến của cả các lớp cha, ghi thuộc tính (kiểu + chỉ-đọc) của các thuộc tính chứa chữ, đọc thử message/messageBody qua KVC và dump đối tượng bên dưới, kèm dump hai móc nối model của ô tin (handler và cached object). Vẫn chỉ đọc phía Messenger.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.36 — Messenger đường A: soi cấu trúc model tin nhắn (_messageRow) và ô tin để tìm trường chữ Messenger tự đo. Chỉ đọc, không đổi hành vi. Facebook giữ nguyên 1.0.35. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.37 — Facebook: nền lớp phủ thành gradient dọc tái tạo từ nền thật hai bên khối chữ (6 sọc trung vị, ghim theo chữ gốc); Messenger: soi model vòng 2 (lớp cha, thuộc tính property, đọc KVC message/messageBody, móc nối của ô tin). Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.36</string>
+			<string>ClownEdit 1.0.37</string>
 		</dict>
 	</array>
 </dict>

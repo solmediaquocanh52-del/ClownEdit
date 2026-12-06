@@ -1,8 +1,17 @@
-# ClownEdit 1.0.36 — Messenger đường A: soi tầng model (chỉ đọc)
+# ClownEdit 1.0.37 — FB: phủ gradient tái tạo; Messenger: soi model vòng 2
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.37 thay đổi gì so với 1.0.36
+
+Facebook: lớp phủ thành container gradient + chữ — gradient
+dọc 6 sọc lấy trung vị nền hai bên khối chữ, ghim theo chữ
+gốc; lui về màu phẳng khi không lấy được sọc. Messenger:
+soi model vòng 2 — ivar các lớp cha, attributes của property
+chứa text/body/message, đọc KVC message/messageBody + dump
+đối tượng dưới, dump handler + cached object của cell.
 
 ## 1.0.36 thay đổi gì so với 1.0.35
 

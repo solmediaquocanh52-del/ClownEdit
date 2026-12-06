@@ -1,17 +1,23 @@
-// ClownEdit 1.0.36 — duong A (anh chot): SOI TANG MODEL cua
-// Messenger. Chi doc, khong sua hanh vi nao.
+// ClownEdit 1.0.37 — Messenger: soi model vong 2. Facebook:
+// lop phu thanh GRADIENT doc tai tao tu nen that.
 //
-// Bang chung 1.0.19–1.0.34 da dut: phau thuat khung hau ky
-// khong thang duoc vong layout cua LightSpeed (khung chi yen
-// khi khong co layout chay; ngoi layout cua 1.0.34 dao dong
-// 13 vong/giay). Duong con lai: sua chu ngay trong doi tuong
-// MODEL ma LightSpeed tu do — no se tu gian bong bong + nen
-// dung chuan. Ban nay la vong SOI: dump cau truc (ten ivar,
-// kieu, DO DAI chuoi — khong noi dung; properties; method
-// lien quan text/row) cua (1) doi tuong _messageRow ma overlay
-// an giu dang giu, va (2) chinh MSGMessageRowCell de tim moc
-// noi sang model tu cell (phuc vu cac lan dung hinh khi cuon).
-// Facebook giu nguyen 1.0.35. Log KHONG chua noi dung.
+// MESSENGER (log vong 1, phien 19:17): MSGMessageRow khong co
+// ivar ObjC nao cua rieng no (luu tru Swift/ke thua) nhung co
+// 50 properties — trong do "message" va "messageBody" la hai
+// ung vien truong chu; MSGMessageRowCell noi sang model qua
+// _messageRowWithActionHandler (MSGMessageRowWithActionHandler)
+// va _cachedObject (MSGMessageRowCachedObject). Vong 2 nay:
+// dump ivar ca cac LOP CHA (toi 4 lop), ghi ATTRIBUTES cua cac
+// property chua text/body/message (cho biet kieu + readonly),
+// doc thu "message"/"messageBody" qua KVC roi dump doi tuong
+// ben duoi, va dump ca handler + cached object cua cell.
+// FACEBOOK: mau phang da on dinh nho ghim (bai thuong #252728,
+// bai trang tri #D13D55) nhung tam mau phang van lo tren nen
+// gradient/anh. Ban nay tai tao nen dang GRADIENT DOC: lay
+// trung vi nen o hai dai ben cua khoi chu theo 6 soc ngang,
+// dung CAGradientLayer lam nen lop phu (text nam tren), ghim
+// ca duong soc theo chu goc; that bai thi lui ve mau phang.
+// Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -31,7 +37,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.36";
+static NSString * const CETweakVersion = @"1.0.37";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1394,47 +1400,65 @@ static void CEDumpModelObject(id obj, NSString *tag, NSUInteger depth) {
     NSMutableArray *lines = [[NSMutableArray alloc] init];
     [lines addObject:[NSString stringWithFormat:
         @"model(%@): lop %@ (sau %lu)", tag, NSStringFromClass(cls), (unsigned long)depth]];
-    unsigned int ivarCount = 0;
-    Ivar *ivars = class_copyIvarList(cls, &ivarCount);
-    id nestedCandidate = nil;
-    for (unsigned int i = 0; i < ivarCount && i < 70; i++) {
-        const char *name = ivar_getName(ivars[i]);
-        const char *type = ivar_getTypeEncoding(ivars[i]);
-        NSString *desc = @"";
-        if (type && type[0] == '@') {
-            @try {
-                id value = object_getIvar(obj, ivars[i]);
-                if ([value isKindOfClass:[NSString class]]) {
-                    desc = [NSString stringWithFormat:@" = chuoi dai %lu",
-                        (unsigned long)[(NSString *)value length]];
-                } else if ([value isKindOfClass:[NSAttributedString class]]) {
-                    desc = [NSString stringWithFormat:@" = chuoi dinh dang dai %lu",
-                        (unsigned long)[(NSAttributedString *)value length]];
-                } else if (value) {
-                    desc = [NSString stringWithFormat:@" = %@",
-                        NSStringFromClass([value class])];
-                    if (depth == 0 && !nestedCandidate &&
-                        [NSStringFromClass([value class]) rangeOfString:@"Message"].location != NSNotFound &&
-                        ![value isKindOfClass:[UIView class]] &&
-                        ![value isKindOfClass:[UIViewController class]]) {
-                        nestedCandidate = value;
-                    }
-                } else {
-                    desc = @" = nil";
-                }
-            } @catch (NSException *exception) {
-                desc = @" = <loi doc>";
-            }
+    Class walkClass = cls;
+    NSUInteger classDepth = 0;
+    while (walkClass && classDepth < 4 && walkClass != [NSObject class]) {
+        unsigned int ivarCount = 0;
+        Ivar *ivars = class_copyIvarList(walkClass, &ivarCount);
+        if (classDepth > 0 && ivarCount > 0) {
+            [lines addObject:[NSString stringWithFormat:
+                @"  -- ivar lop cha %@ --", NSStringFromClass(walkClass)]];
         }
-        [lines addObject:[NSString stringWithFormat:@"  ivar %s : %s%@",
-            name ?: "?", type ?: "?", desc]];
+        for (unsigned int i = 0; i < ivarCount && i < 70; i++) {
+            const char *name = ivar_getName(ivars[i]);
+            const char *type = ivar_getTypeEncoding(ivars[i]);
+            NSString *desc = @"";
+            if (type && type[0] == '@') {
+                @try {
+                    id value = object_getIvar(obj, ivars[i]);
+                    if ([value isKindOfClass:[NSString class]]) {
+                        desc = [NSString stringWithFormat:@" = chuoi dai %lu",
+                            (unsigned long)[(NSString *)value length]];
+                    } else if ([value isKindOfClass:[NSAttributedString class]]) {
+                        desc = [NSString stringWithFormat:@" = chuoi dinh dang dai %lu",
+                            (unsigned long)[(NSAttributedString *)value length]];
+                    } else if (value) {
+                        desc = [NSString stringWithFormat:@" = %@",
+                            NSStringFromClass([value class])];
+                        if (depth == 0 && !nestedCandidate &&
+                            [NSStringFromClass([value class]) rangeOfString:@"Message"].location != NSNotFound &&
+                            ![value isKindOfClass:[UIView class]] &&
+                            ![value isKindOfClass:[UIViewController class]]) {
+                            nestedCandidate = value;
+                        }
+                    } else {
+                        desc = @" = nil";
+                    }
+                } @catch (NSException *exception) {
+                    desc = @" = <loi doc>";
+                }
+            }
+            [lines addObject:[NSString stringWithFormat:@"  ivar %s : %s%@",
+                name ?: "?", type ?: "?", desc]];
+        }
+        if (ivars) free(ivars);
+        walkClass = class_getSuperclass(walkClass);
+        classDepth++;
     }
-    if (ivars) free(ivars);
     unsigned int propCount = 0;
     objc_property_t *props = class_copyPropertyList(cls, &propCount);
     NSMutableArray *propNames = [[NSMutableArray alloc] init];
     for (unsigned int i = 0; i < propCount && i < 50; i++) {
-        [propNames addObject:[NSString stringWithUTF8String:property_getName(props[i])]];
+        NSString *pname = [NSString stringWithUTF8String:property_getName(props[i])];
+        NSString *plow = [pname lowercaseString];
+        if ([plow rangeOfString:@"text"].location != NSNotFound ||
+            [plow rangeOfString:@"body"].location != NSNotFound ||
+            [plow rangeOfString:@"message"].location != NSNotFound) {
+            const char *attrs = property_getAttributes(props[i]);
+            [propNames addObject:[NSString stringWithFormat:@"%@{%s}", pname, attrs ?: "?"]];
+        } else {
+            [propNames addObject:pname];
+        }
     }
     if (props) free(props);
     if ([propNames count] > 0) {
@@ -1698,6 +1722,7 @@ static UIButton *gCEFBEditPill = nil;
 static NSDictionary *gCEFBCoverAttrs = nil;
 static NSMutableDictionary *gCEFBSizeByOriginal = nil;  // 1.0.30: chu goc -> co chu lon nhat da do
 static NSMutableDictionary *gCEFBColorByOriginal = nil; // 1.0.35: chu goc -> mau nen da ghim
+static NSMutableDictionary *gCEFBProfileByOriginal = nil; // 1.0.37: chu goc -> duong soc gradient
 static BOOL gCEFBApplyPending = NO;
 
 static void CEFBRemoveEditPill(void) {
@@ -1890,6 +1915,92 @@ static UIColor *CEFBSampleRingColor(UIView *cell, CALayer *rich) {
     return result;
 }
 
+// 1.0.37: duong soc nen doc — trung vi nen o hai dai BEN cua
+// khoi chu, chia 6 soc ngang theo chieu cao khoi chu. Tra ve
+// mang 6 mau (tren -> duoi) hoac nil. Bitmap tho luu nguoc
+// hang — da tinh vao khi doi toa do.
+static NSArray *CEFBSampleStripProfile(UIView *cell, CALayer *rich) {
+    if (!cell || !rich || !cell.layer || !cell.window) return nil;
+    CGRect richInCell = [rich convertRect:rich.bounds toLayer:cell.layer];
+    CGRect expanded = CGRectIntersection(CGRectInset(richInCell, -14.0, -14.0), cell.bounds);
+    if (CGRectIsEmpty(expanded)) return nil;
+    NSInteger W = (NSInteger)ceil(expanded.size.width);
+    NSInteger H = (NSInteger)ceil(expanded.size.height);
+    if (W < 8 || H < 8 || W > 480 || H > 480) return nil;
+    UIImage *img = nil;
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(W, H), YES, 1.0);
+    CGContextRef uctx = UIGraphicsGetCurrentContext();
+    if (uctx) {
+        CGContextTranslateCTM(uctx, -expanded.origin.x, -expanded.origin.y);
+        [cell.layer renderInContext:uctx];
+        img = UIGraphicsGetImageFromCurrentImageContext();
+    }
+    UIGraphicsEndImageContext();
+    if (!img || !img.CGImage) return nil;
+    unsigned char *data = (unsigned char *)calloc((size_t)W * (size_t)H * 4, 1);
+    if (!data) return nil;
+    NSArray *result = nil;
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx = CGBitmapContextCreate(data, W, H, 8, W * 4, cs,
+        (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    if (ctx) {
+        CGContextDrawImage(ctx, CGRectMake(0, 0, W, H), img.CGImage);
+        const NSInteger kSlices = 6;
+        NSMutableArray *slices = [[NSMutableArray alloc] init];
+        for (NSInteger k = 0; k < kSlices; k++) {
+            CGFloat y0 = richInCell.origin.y + richInCell.size.height * k / kSlices;
+            CGFloat y1 = richInCell.origin.y + richInCell.size.height * (k + 1) / kSlices;
+            NSUInteger histR[256] = {0}, histG[256] = {0}, histB[256] = {0};
+            NSUInteger total = 0;
+            for (NSInteger y = 0; y < H; y++) {
+                CGFloat py = expanded.origin.y + (CGFloat)(H - 1 - y) + 0.5;
+                if (py < y0 || py >= y1) continue;
+                for (NSInteger x = 0; x < W; x++) {
+                    CGFloat px = expanded.origin.x + (CGFloat)x + 0.5;
+                    BOOL inLeft = px >= expanded.origin.x && px < richInCell.origin.x - 2.0;
+                    BOOL inRight = px > richInCell.origin.x + richInCell.size.width + 2.0 &&
+                                   px < expanded.origin.x + expanded.size.width;
+                    if (!inLeft && !inRight) continue;
+                    unsigned char *pxl = data + (y * W + x) * 4;
+                    histR[pxl[0]]++; histG[pxl[1]]++; histB[pxl[2]]++;
+                    total++;
+                }
+            }
+            if (total > 10) {
+                NSUInteger half = total / 2, acc = 0;
+                NSInteger medR = 0, medG = 0, medB = 0;
+                acc = 0; for (NSInteger v = 0; v < 256; v++) { acc += histR[v]; if (acc > half) { medR = v; break; } }
+                acc = 0; for (NSInteger v = 0; v < 256; v++) { acc += histG[v]; if (acc > half) { medG = v; break; } }
+                acc = 0; for (NSInteger v = 0; v < 256; v++) { acc += histB[v]; if (acc > half) { medB = v; break; } }
+                [slices addObject:[UIColor colorWithRed:medR / 255.0 green:medG / 255.0
+                                                  blue:medB / 255.0 alpha:1.0]];
+            } else {
+                [slices addObject:[NSNull null]];
+            }
+        }
+        // dien soc trong tu soc hop le gan nhat
+        BOOL anyValid = NO;
+        for (id entry in slices) if (![entry isKindOfClass:[NSNull class]]) { anyValid = YES; break; }
+        if (anyValid) {
+            for (NSInteger k = 0; k < kSlices; k++) {
+                if ([slices[k] isKindOfClass:[NSNull class]]) {
+                    UIColor *fill = nil;
+                    for (NSInteger d = 1; d < kSlices && !fill; d++) {
+                        if (k - d >= 0 && ![slices[k - d] isKindOfClass:[NSNull class]]) fill = slices[k - d];
+                        else if (k + d < kSlices && ![slices[k + d] isKindOfClass:[NSNull class]]) fill = slices[k + d];
+                    }
+                    if (fill) slices[k] = fill;
+                }
+            }
+            result = [slices copy];
+        }
+        CGContextRelease(ctx);
+    }
+    CGColorSpaceRelease(cs);
+    free(data);
+    return result;
+}
+
 static NSString *CEFBHexForColor(UIColor *color) {
     if (!color) return @"?";
     CGFloat cr = 0, cg = 0, cb = 0, ca = 0;
@@ -2039,7 +2150,23 @@ static void CEFBApplyCoversToCell(UIView *cell) {
         if (@available(iOS 13.0, *)) bg = [UIColor systemBackgroundColor];
         else bg = [UIColor whiteColor];
     }
-    cover.backgroundColor = bg.CGColor;
+    // 1.0.37: uu tien GRADIENT tai tao tu duong soc nen; khong
+    // co thi lui ve mau phang o tren (bg).
+    if (!gCEFBProfileByOriginal) gCEFBProfileByOriginal = [[NSMutableDictionary alloc] init];
+    NSArray *backdropProfile = gCEFBProfileByOriginal[matched];
+    NSString *profileSource = nil;
+    if (backdropProfile) {
+        profileSource = @"ghim-soc";
+    } else {
+        backdropProfile = CEFBSampleStripProfile(cell, rich);
+        if (backdropProfile) {
+            profileSource = @"soc";
+            gCEFBProfileByOriginal[matched] = backdropProfile;
+        }
+    }
+    if (!backdropProfile) backdropProfile = @[bg, bg];
+    bg = backdropProfile[[backdropProfile count] / 2];
+    if (profileSource) bgSource = profileSource;
     CGRect frame = rich.frame;
     // 1.0.33: chieu cao lop phu theo CHU MOI — fit.height la
     // kich thuoc chu GOC (do o vong thu co chu); chu moi dai
@@ -2049,8 +2176,26 @@ static void CEFBApplyCoversToCell(UIView *cell) {
         attributes:@{NSFontAttributeName: font} context:nil].size;
     frame.size.height = MAX(frame.size.height,
         MAX(ceil(fit.height), ceil(needNew.height)) + 4.0);
-    cover.frame = frame;
-    [rich.superlayer addSublayer:cover];
+    // 1.0.37: container mang ten ClownEditCover (khau go phu
+    // tim theo ten, khong doi) = gradient nen + lop chu tren.
+    CALayer *container = [CALayer layer];
+    container.name = @"ClownEditCover";
+    container.frame = frame;
+    CAGradientLayer *grad = [CAGradientLayer layer];
+    grad.frame = CGRectMake(0, 0, frame.size.width, frame.size.height);
+    NSMutableArray *cgColors = [[NSMutableArray alloc] init];
+    for (UIColor *c in backdropProfile) {
+        if ([c isKindOfClass:[UIColor class]]) [cgColors addObject:(id)c.CGColor];
+    }
+    if ([cgColors count] == 1) [cgColors addObject:[cgColors firstObject]];
+    if ([cgColors count] == 0) [cgColors addObject:(id)bg.CGColor];
+    grad.colors = cgColors;
+    grad.startPoint = CGPointMake(0.5, 0.0);
+    grad.endPoint = CGPointMake(0.5, 1.0);
+    [container addSublayer:grad];
+    cover.frame = grad.frame;
+    [container addSublayer:cover];
+    [rich.superlayer addSublayer:container];
     CEWriteLogLine([NSString stringWithFormat:
         @"phu-fb: DA PHU cell %@ — goc dai %lu -> moi dai %lu, co chu ~%.0f, nen=%@(%@), chedo=%@, cao phu=%.0f",
         NSStringFromClass([cell class]),
@@ -2320,6 +2465,11 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
         if (cellDumpCount < 2) {
             cellDumpCount++;
             CEDumpModelObject(cell, @"rowcell", 0);
+            // 1.0.37: dump ca hai moc noi model cua cell.
+            id ceHandler = CEIvarValue(cell, "_messageRowWithActionHandler");
+            if (ceHandler) CEDumpModelObject(ceHandler, @"cell-handler", 1);
+            id ceCached = CEIvarValue(cell, "_cachedObject");
+            if (ceCached) CEDumpModelObject(ceCached, @"cell-cached", 1);
         }
     }
 }
@@ -2516,6 +2666,32 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
     dumpCount++;
     lastDumped = row;
     CEDumpModelObject(row, @"overlay-row", 0);
+    // 1.0.37: doc thu hai property then chot qua KVC va dump
+    // doi tuong ben duoi chung.
+    for (NSString *key in @[@"messageBody", @"message"]) {
+        @try {
+            id value = [row valueForKey:key];
+            if ([value isKindOfClass:[NSString class]]) {
+                CEWriteLogLine([NSString stringWithFormat:
+                    @"model-kvc: %@ = chuoi dai %lu", key,
+                    (unsigned long)[(NSString *)value length]]);
+            } else if ([value isKindOfClass:[NSAttributedString class]]) {
+                CEWriteLogLine([NSString stringWithFormat:
+                    @"model-kvc: %@ = chuoi dinh dang dai %lu", key,
+                    (unsigned long)[(NSAttributedString *)value length]]);
+            } else if (value) {
+                CEWriteLogLine([NSString stringWithFormat:
+                    @"model-kvc: %@ = lop %@", key, NSStringFromClass([value class])]);
+                CEDumpModelObject(value, [@"kvc-" stringByAppendingString:key], 1);
+            } else {
+                CEWriteLogLine([NSString stringWithFormat:
+                    @"model-kvc: %@ = nil", key]);
+            }
+        } @catch (NSException *exception) {
+            CEWriteLogLine([NSString stringWithFormat:
+                @"model-kvc: %@ = <loi %@>", key, [exception name]]);
+        }
+    }
 }
 
 - (void)fitLabelDelayed:(UILabel *)label {
@@ -3450,7 +3626,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.36-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.37-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -4012,7 +4188,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.36 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.37 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
