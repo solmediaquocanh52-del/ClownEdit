@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.19 sửa lỗi Messenger không co giãn bong bóng khi sửa chữ dài: trước đây module chỉ thay chữ trong nhãn, khung bong bóng vẫn là kích thước của chữ gốc ngắn nên chữ dài bị ép và hiện sai. Bản này đo lại kích thước chữ sau mỗi lần sửa và co giãn bong bóng (cả khi lưu lẫn khi cuộn lại), khôi phục gốc thì bong bóng tự co về. Kèm theo vòng dò lớp vẽ (layer) của Facebook như đã thông báo. Cách dùng Messenger không đổi: ấn giữ → nút Sửa hiển thị → sửa → Lưu.</string>
+			<string>Bản 1.0.20 sửa lỗi Facebook văng khi ấn giữ chữ (lỗi do vòng dò layer của 1.0.19 gây ra: nó đọc cây layer đang sống mà không giữ lại từng layer, đúng lúc ấn giữ thì Facebook thay lớp vẽ của cell nên layer bị giải phóng giữa lúc đọc). Bản này viết lại vòng dò an toàn: gom và giữ toàn bộ layer trước rồi mới đọc, chỉ đọc chuỗi trên đúng lớp CATextLayer, đồng thời dò sâu FBRichTextLayer — lớp vẽ chữ thật của Facebook đã tìm thấy ở 1.0.19. Phần Messenger (bong bóng co giãn) giữ nguyên như 1.0.19.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.19 — Messenger: bong bóng tự co giãn theo độ dài chữ sửa (đo lại kích thước và giãn khung sau khi thay chữ); kèm vòng dò layer của Facebook. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.20 — Facebook: sửa văng khi ấn giữ chữ (vòng dò layer viết lại an toàn, có giữ layer khi đọc) + dò sâu FBRichTextLayer, lớp vẽ chữ thật của Facebook. Messenger giữ nguyên bản sửa co giãn 1.0.19. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.19</string>
+			<string>ClownEdit 1.0.20</string>
 		</dict>
 	</array>
 </dict>

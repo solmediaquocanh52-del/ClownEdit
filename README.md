@@ -1,8 +1,28 @@
-# ClownEdit 1.0.19 — Messenger: bong bóng co giãn theo chữ sửa
+# ClownEdit 1.0.20 — Facebook: sửa văng khi ấn giữ chữ
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.20 thay đổi gì so với 1.0.19
+
+Lỗi anh báo 2026-12-06 11:26: Facebook văng khi ấn giữ chữ. Bằng
+chứng đối chiếu: bản 1.0.16 anh ấn giữ bình thường
+(FBRichTextSelectionViewController hiện 00:21:41, app sống tiếp,
+mở bảng 00:21:50). Khác biệt duy nhất phía Facebook của 1.0.19 là
+vòng dò layer (1.0.18 gộp vào): nó đi đọc trực tiếp cây layer của
+cell mà không giữ (retain) từng layer — khi ấn giữ, Facebook thay
+lại lớp vẽ của cell đó (chế độ chọn chữ), layer bị giải phóng giữa
+lúc dò đang đọc nên văng app.
+
+1.0.20 viết lại vòng dò layer an toàn: (1) gom toàn bộ layer vào
+một mảng có retain trước, rồi mới đọc; (2) chỉ đọc property
+"string" trên đúng lớp CATextLayer, không gọi selector mù trên
+layer lạ; (3) dò sâu FBRichTextLayer — lớp vẽ chữ thật của
+Facebook tìm thấy ở 1.0.19 (0 layer có "string", nhưng
+FBRichTextLayer xuất hiện trong mọi cell có chữ): mổ cấu trúc ivar
+của nó và dò đồ thị dữ liệu từ nó để tìm nơi giữ chữ. Messenger
+giữ nguyên bản sửa co giãn 1.0.19.
 
 ## 1.0.19 thay đổi gì so với 1.0.18
 

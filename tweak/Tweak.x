@@ -1,20 +1,21 @@
-// ClownEdit 1.0.19 — Messenger: bong bong CO GIAN theo chu sua.
+// ClownEdit 1.0.20 — Facebook: sua VANG khi an giu chu (loi 1.0.19).
 //
-// Loi anh bao 2026-12-06 02:03 (log Messenger 01:58-02:00): sua
-// duoc nhung neu viet dai thi "khong hien dung" — vi module chi gan
-// chu moi vao nhan, con khung cua nhan, cua MSGMessageBodyView va
-// chieu cao cell van la kich thuoc Messenger da tinh cho chu GOC
-// ngan; chu dai bi ep vao khung nho nen bi cat/xep sai. Vi du cua
-// anh: tin goc 2 tu, sua thanh may chuc tu thi o tin nhan phai tu
-// co gian ra nhu tin binh thuong.
+// Bang chung: ban 1.0.16 anh an giu chu tren Facebook binh thuong
+// (FBRichTextSelectionViewController hien 00:21:41, app song tiep,
+// mo bang luc 00:21:50). Ban 1.0.19 an giu la vang. Khac biet duy
+// nhat phia Facebook cua 1.0.19 la vong do LAYER (1.0.18 gop vao):
+// no di doc cay layer cua cell ma KHONG giu (retain) tung layer —
+// khi anh an giu, Facebook thay lai lop ve cua cell do (che do chon
+// chu), layer bi giai phong giua luc do dang doc -> vang app.
 //
-// 1.0.19 them CEFitBubbleLabelToText: sau moi lan gan chu (ca khi
-// luu trong bang sua lan khi ap lai luc cuon), do lai kich thuoc
-// chu bang font cua nhan, co gian body view + nhan theo dung phan
-// dem Messenger da dat, neo phai voi tin gui di, va gian chieu cao
-// cac khung chua toi cell. Khoi phuc chu goc thi do lai theo chu
-// goc nen bong bong tu co ve. Kem theo (tu 1.0.18 chua giao): vong
-// do lop ve (layer) cua Facebook. Log KHONG chua noi dung.
+// 1.0.20 viet lai vong do layer an toan: (1) gom toan bo layer vao
+// mot mang co RETAIN truoc, roi moi doc; (2) chi doc property
+// "string" tren dung lop CATextLayer, khong goi selector mu tren
+// layer la; (3) do sau FBRichTextLayer — lop ve chu that cua
+// Facebook tim thay o 1.0.19 (0 layer co "string", nhung
+// FBRichTextLayer xuat hien trong moi cell co chu): mo cau truc
+// ivar cua no va do thi du lieu tu no de tim chu. Messenger giu
+// nguyen ban sua co gian 1.0.19. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -33,7 +34,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.19";
+static NSString * const CETweakVersion = @"1.0.20";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -864,29 +865,54 @@ static void CEWalkObjectGraph(id obj, NSInteger depth, NSMutableArray *lines,
 // ---------------------------------------------------------------------------
 static void CEWalkLayerTree(CALayer *layer, NSInteger depth, NSMutableArray *lines,
                             NSUInteger *nodeCount, NSUInteger *textCount) {
-    if (!layer || depth > 20 || *nodeCount > 300) return;
-    (*nodeCount)++;
-    NSString *note = @"";
-    @try {
-        if ([layer respondsToSelector:@selector(string)]) {
-            id str = [layer performSelector:@selector(string)];
-            if ([str isKindOfClass:[NSString class]]) {
-                note = [NSString stringWithFormat:@" [string: chu dai %lu]",
-                    (unsigned long)[(NSString *)str length]];
-                (*textCount)++;
-            } else if ([str isKindOfClass:[NSAttributedString class]]) {
-                note = [NSString stringWithFormat:@" [string: chu-phong dai %lu]",
-                    (unsigned long)[(NSAttributedString *)str length]];
-                (*textCount)++;
-            }
+    if (!layer) return;
+    // 1.0.20 — AN TOAN: vong do cu (1.0.18/1.0.19) di doc truc tiep
+    // cay layer dang song; khi Facebook thay lop ve cua cell (an
+    // giu chon chu), layer bi giai phong giua luc doc -> VANG APP.
+    // Cach moi: gom toan bo layer vao mang (mang RETAIN tung layer)
+    // theo chieu rong truoc, roi moi doc thong tin tu ban da giu.
+    NSMutableArray *flat = [[NSMutableArray alloc] init];
+    NSMutableArray *flatDepths = [[NSMutableArray alloc] init];
+    [flat addObject:layer];
+    [flatDepths addObject:@0];
+    NSUInteger head = 0;
+    while (head < [flat count] && [flat count] < 300) {
+        CALayer *current = flat[head];
+        NSInteger d = [flatDepths[head] integerValue];
+        head++;
+        if (d >= 20) continue;
+        for (CALayer *sub in [current sublayers]) {
+            [flat addObject:sub];
+            [flatDepths addObject:@(d + 1)];
+            if ([flat count] >= 300) break;
         }
-    } @catch (NSException *e) { note = @""; }
-    NSMutableString *indent = [[NSMutableString alloc] init];
-    for (NSInteger i = 0; i < depth; i++) [indent appendString:@"  "];
-    [lines addObject:[NSString stringWithFormat:@"%@%@%@",
-                      indent, NSStringFromClass([layer class]), note]];
-    for (CALayer *sub in [layer sublayers]) {
-        CEWalkLayerTree(sub, depth + 1, lines, nodeCount, textCount);
+    }
+    *nodeCount = [flat count];
+    Class textLayerClass = objc_getClass("CATextLayer");
+    for (NSUInteger i = 0; i < [flat count]; i++) {
+        CALayer *item = flat[i];
+        NSInteger d = [flatDepths[i] integerValue];
+        NSString *note = @"";
+        // Chi doc "string" tren dung CATextLayer — khong goi
+        // selector mu tren layer la (1.0.20).
+        if (textLayerClass && [item isKindOfClass:textLayerClass]) {
+            @try {
+                id str = [item performSelector:@selector(string)];
+                if ([str isKindOfClass:[NSString class]]) {
+                    note = [NSString stringWithFormat:@" [string: chu dai %lu]",
+                        (unsigned long)[(NSString *)str length]];
+                    (*textCount)++;
+                } else if ([str isKindOfClass:[NSAttributedString class]]) {
+                    note = [NSString stringWithFormat:@" [string: chu-phong dai %lu]",
+                        (unsigned long)[(NSAttributedString *)str length]];
+                    (*textCount)++;
+                }
+            } @catch (NSException *e) { note = @""; }
+        }
+        NSMutableString *indent = [[NSMutableString alloc] init];
+        for (NSInteger j = 0; j < d; j++) [indent appendString:@"  "];
+        [lines addObject:[NSString stringWithFormat:@"%@%@%@",
+                          indent, NSStringFromClass([item class]), note]];
     }
 }
 
@@ -1576,6 +1602,38 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
         cellClass, (unsigned long)(seen + 1),
         (unsigned long)nodes, (unsigned long)texts]);
     CEWriteLogLines(lines);
+    // 1.0.20: do sau FBRichTextLayer (lop ve chu that cua Facebook,
+    // tim thay o 1.0.19) — mot lan moi phien: mo cau truc ivar va
+    // do thi du lieu tu chinh layer do de tim noi giu chu.
+    static BOOL richTextDumped = NO;
+    if (!richTextDumped) {
+        CALayer *richLayer = nil;
+        NSMutableArray *queue = [NSMutableArray arrayWithObject:rootView.layer];
+        while ([queue count] > 0 && !richLayer) {
+            CALayer *current = [queue firstObject];
+            [queue removeObjectAtIndex:0];
+            if ([NSStringFromClass([current class]) isEqualToString:@"FBRichTextLayer"]) {
+                richLayer = current;
+                break;
+            }
+            for (CALayer *sub in [current sublayers]) [queue addObject:sub];
+        }
+        if (richLayer) {
+            richTextDumped = YES;
+            NSMutableArray *lean = [[NSMutableArray alloc] init];
+            CEFBLeanLayout(richLayer, lean);
+            CEWriteLogLines(lean);
+            NSMutableArray *graphLines = [[NSMutableArray alloc] init];
+            NSMutableSet *visited = [[NSMutableSet alloc] init];
+            NSUInteger gNodes = 0, gStrings = 0;
+            CEWalkObjectGraph(richLayer, 0, [NSMutableArray arrayWithObject:@"FBRichTextLayer"],
+                              visited, &gNodes, &gStrings, graphLines, 150);
+            CEWriteLogLine([NSString stringWithFormat:
+                @"do-richtext: do thi tu FBRichTextLayer — %lu nut, %lu chuoi",
+                (unsigned long)gNodes, (unsigned long)gStrings]);
+            CEWriteLogLines(graphLines);
+        }
+    }
 }
 
 - (void)walkFacebookRootView:(UIView *)rootView {
@@ -2456,7 +2514,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.19-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.20-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2924,7 +2982,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.19 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.20 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
