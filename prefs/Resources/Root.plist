@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.31 thay hẳn cách lấy màu nền của lớp phủ Facebook: thay vì đoán qua chuỗi lớp chứa (vẫn lọt màu #252728 ở 1.0.30), nay vẽ lại hình của chính cell và đọc pixel thật ngay sát mép khối chữ — đó là màu đang nằm sau chữ thật sự, đúng cả cho nền bong bóng bình luận lẫn bài feed, ở cả giao diện sáng và tối. Không đọc được pixel mới quay về cách cũ. Log ghi thêm nguồn màu và chế độ giao diện để đối chiếu. Messenger giữ nguyên 1.0.29.</string>
+			<string>Bản 1.0.32 chữa đúng thủ phạm "nền không đổi" của Messenger mà log soi đã chụp được: tấm nền màu của bong bóng nằm ở MSGMessageBubbleView — view anh em của cụm chữ, chứa một tấm ảnh bong bóng (MDSGeneratedImageView) — trong khi mọi bản trước chỉ giãn cụm chữ. Nay mỗi lần co giãn, tấm nền cũng giãn/thu theo với đúng phần đệm quanh chữ, các lớp phủ kín bên trong nó đi theo. Log soi cũng kết luận: cửa đo sizeThatFits không bao giờ được Messenger gọi (đường sâu ở tầng view đã đóng), còn khung giãn được giữ bền giữa các lần dựng hình. Facebook giữ nguyên 1.0.31.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.31 — Facebook: màu nền lớp phủ đọc từ pixel thật của cell (sát mép khối chữ), hết đoán qua chuỗi lớp; log ghi nguồn màu + chế độ giao diện. Messenger giữ nguyên bản soi 1.0.29. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.32 — Messenger: co giãn cả tấm nền MSGMessageBubbleView theo cụm chữ (thủ phạm "nền không đổi" đã chụp được trong log soi); cửa sizeThatFits kết luận đóng. Facebook giữ nguyên bản pixel 1.0.31. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.31</string>
+			<string>ClownEdit 1.0.32</string>
 		</dict>
 	</array>
 </dict>

@@ -1,21 +1,26 @@
-// ClownEdit 1.0.31 — Facebook: mau nen lop phu lay tu PIXEL
-// that cua cell, khong con doan qua chuoi lop.
+// ClownEdit 1.0.32 — Messenger: co gian ca MSGMessageBubbleView
+// (tam nen that cua bong bong) theo body.
 //
-// Anh bao van "nen den khi thay chu". Log 1.0.30: ca hai lop
-// phu deu lay nen=#252728. Mau nay hoac la nen toi that (neu FB
-// dang giao dien toi) hoac la mau toi ro ri tu mot lop khong
-// phai nen bai viet (neu giao dien sang) — cong gan-den 0.08
-// cua 1.0.30 khong chan duoc vi do sang cua #252728 ~0.145.
-// Va con mot kha nang cau truc: nen bong bong binh luan co the
-// la lop ANH EM cua lop chu (nam canh, khong phai lop cha) —
-// chuoi di len khong bao gio thay duoc. Ban nay cat dut doan
-// mo: ve lai layer cua chinh cell vao bitmap nho va DOC PIXEL
-// that ngay sat mep trai khoi chu (du phong: ngay tren khoi
-// chu) — do la mau dang nam sau chu that su. That bai thi quay
-// ve chuoi lop + cong mau cua 1.0.30. Dong DA PHU ghi them
-// nguon mau (px/lop) va che do giao dien (sang/toi) de log sau
-// tu ket toi. Messenger giu nguyen 1.0.29. Log KHONG chua noi
-// dung.
+// Log soi cua anh (phien Messenger tren 1.0.30, 16:40) tra loi
+// het ba cau hoi mo tu 1.0.29:
+// (1) sizeThatFits: KHONG bao gio duoc goi tren MDSLabel hay
+// MSGMessageBodyView du cell dung hinh lien tuc — cua do kich
+// thuoc o tang view CHET; LightSpeed do o tang component/model.
+// (2) TAM NEN TIM THAY: MSGMessageBubbleView la ANH EM cua body
+// (cung con cua MSGPassThroughUIView), ben trong co UIView +
+// MDSGeneratedImageView (hinh bong bong la mot tam ANH) — moi
+// ban co gian tu 1.0.19 chi doi khung cay con cua body nen nen
+// khong bao gio doi theo. Ban nay tinh phan dem cua bubble
+// quanh body (toa do cell), roi gian/thu bubble + cac lop
+// full-bleed ben trong no cung luc voi body. Anh bong bong la
+// anh raster nen se bi keo gian theo khung moi.
+// (3) Khung: moi lan cell dung hinh, LightSpeed dat lai chu +
+// khung theo model goc, tweak thay + gian lai; doc chung sau
+// 1.5s bat ca hai trang thai, va sau khi luu thi khung
+// 255x41 giu nguyen qua mot phut luot — gian dung la BỀN giua
+// cac lan dung hinh. soDong=0 da chac (mo khoa 1 dong cua
+// 1.0.29 hoat dong). Facebook giu nguyen 1.0.31. Log KHONG
+// chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -35,7 +40,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.31";
+static NSString * const CETweakVersion = @"1.0.32";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1390,6 +1395,26 @@ static void CEOpenEditorForBubbleLabel(UILabel *label, UIViewController *present
 // (padding) ma Messenger da dat. Thieu buoc nay, chu sua dai bi ep
 // vao khung cua chu goc ngan nen hien sai (loi anh bao 2026-12-06).
 // ---------------------------------------------------------------------------
+// 1.0.32: tim MSGMessageBubbleView bao tron body (toa do
+// cell) — tam nen that cua bong bong, anh em cua body.
+static UIView *CEFindBubbleViewForBody(UIView *cell, UIView *body) {
+    if (!cell || !body) return nil;
+    CGRect bodyInCell = [body convertRect:body.bounds toView:cell];
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:cell];
+    NSUInteger seen = 0;
+    while ([queue count] > 0 && seen < 80) {
+        UIView *cur = queue[0];
+        [queue removeObjectAtIndex:0];
+        seen++;
+        if ([NSStringFromClass([cur class]) isEqualToString:@"MSGMessageBubbleView"]) {
+            CGRect bubbleInCell = [cur convertRect:cur.bounds toView:cell];
+            if (CGRectContainsRect(bubbleInCell, bodyInCell)) return cur;
+        }
+        for (UIView *sub in [cur subviews]) [queue addObject:sub];
+    }
+    return nil;
+}
+
 static void CEFitBubbleLabelToText(UILabel *label) {
     if (!label) return;
     NSString *text = label.text;
@@ -1441,6 +1466,38 @@ static void CEFitBubbleLabelToText(UILabel *label) {
         CGFloat rightGap = cellWidth - (bodyInCell.origin.x + bodyInCell.size.width);
         anchorRight = rightGap < bodyInCell.origin.x;
     }
+    // 1.0.32: len ke hoach cho MSGMessageBubbleView TRUOC khi
+    // doi khung: phan dem cua bubble quanh body (toa do cell).
+    UIView *bubbleView = nil;
+    CGRect newBubbleFrame = CGRectZero;
+    CGRect bubbleOldBounds = CGRectZero;
+    BOOL hasBubblePlan = NO;
+    if (cell) {
+        bubbleView = CEFindBubbleViewForBody(cell, body);
+        if (bubbleView && bubbleView.superview) {
+            CGRect bInCell = [body convertRect:body.bounds toView:cell];
+            CGRect bbInCell = [bubbleView convertRect:bubbleView.bounds toView:cell];
+            CGFloat padL = bInCell.origin.x - bbInCell.origin.x;
+            CGFloat padT = bInCell.origin.y - bbInCell.origin.y;
+            CGFloat padR = (bbInCell.origin.x + bbInCell.size.width) -
+                           (bInCell.origin.x + bInCell.size.width);
+            CGFloat padB = (bbInCell.origin.y + bbInCell.size.height) -
+                           (bInCell.origin.y + bInCell.size.height);
+            CGRect newBodyInCell = bInCell;
+            newBodyInCell.size = CGSizeMake(newBodyW, newBodyH);
+            if (anchorRight) {
+                newBodyInCell.origin.x = bInCell.origin.x + bInCell.size.width - newBodyW;
+            }
+            CGRect newBubbleInCell = CGRectMake(newBodyInCell.origin.x - padL,
+                                                newBodyInCell.origin.y - padT,
+                                                newBodyW + padL + padR,
+                                                newBodyH + padT + padB);
+            newBubbleFrame = [cell convertRect:newBubbleInCell
+                                        toView:bubbleView.superview];
+            bubbleOldBounds = bubbleView.bounds;
+            hasBubblePlan = YES;
+        }
+    }
     CGRect labelFrame = label.frame;
     labelFrame.size = CGSizeMake(newTextW, newTextH);
     label.frame = labelFrame;
@@ -1471,6 +1528,29 @@ static void CEFitBubbleLabelToText(UILabel *label) {
             subLayer.frame = lf;
         }
     }
+    // 1.0.32: ap khung moi cho bubble view + dong bo cac lop
+    // full-bleed ben trong (tam UIView + anh MDSGeneratedImageView).
+    if (hasBubblePlan && bubbleView) {
+        bubbleView.frame = newBubbleFrame;
+        for (UIView *sub in [bubbleView subviews]) {
+            CGRect sf = sub.frame;
+            if (fabs(sf.origin.x) < 1.5 && fabs(sf.origin.y) < 1.5 &&
+                fabs(sf.size.width - bubbleOldBounds.size.width) < 1.5 &&
+                fabs(sf.size.height - bubbleOldBounds.size.height) < 1.5) {
+                sf.size = newBubbleFrame.size;
+                sub.frame = sf;
+            }
+        }
+        for (CALayer *subLayer in [bubbleView.layer sublayers]) {
+            CGRect lf = subLayer.frame;
+            if (fabs(lf.origin.x) < 1.5 && fabs(lf.origin.y) < 1.5 &&
+                fabs(lf.size.width - bubbleOldBounds.size.width) < 1.5 &&
+                fabs(lf.size.height - bubbleOldBounds.size.height) < 1.5) {
+                lf.size = newBubbleFrame.size;
+                subLayer.frame = lf;
+            }
+        }
+    }
     if (cell && fabs(dH) > 0.5) {
         UIView *ancestor = body.superview;
         while (ancestor) {
@@ -1493,9 +1573,11 @@ static void CEFitBubbleLabelToText(UILabel *label) {
     if (fitLogCount < 20) {
         fitLogCount++;
         CEWriteLogLine([NSString stringWithFormat:
-            @"co-gian: bong bong %.0fx%.0f -> %.0fx%.0f (chu dai %lu)",
+            @"co-gian: bong bong %.0fx%.0f -> %.0fx%.0f (chu dai %lu), nen %.0fx%.0f -> %.0fx%.0f",
             (double)bodyOld.size.width, (double)bodyOld.size.height,
-            (double)newBodyW, (double)newBodyH, (unsigned long)[text length]]);
+            (double)newBodyW, (double)newBodyH, (unsigned long)[text length],
+            (double)bubbleOldBounds.size.width, (double)bubbleOldBounds.size.height,
+            (double)newBubbleFrame.size.width, (double)newBubbleFrame.size.height]);
     }
 }
 
@@ -3186,7 +3268,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.31-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.32-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3741,7 +3823,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.31 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.32 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

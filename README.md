@@ -1,8 +1,21 @@
-# ClownEdit 1.0.31 — Facebook: màu nền từ pixel thật của cell
+# ClownEdit 1.0.32 — Messenger: co giãn cả tấm nền bong bóng
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.32 thay đổi gì so với 1.0.31
+
+Log soi Messenger (phiên trên 1.0.30) trả lời hết: (1)
+sizeThatFits: không bao giờ được gọi — cửa đo ở tầng view
+đóng hẳn. (2) Tấm nền bong bóng là MSGMessageBubbleView, view
+ANH EM của body, chứa UIView + MDSGeneratedImageView (ảnh
+bong bóng) — mọi bản co giãn trước chỉ giãn cụm chữ nên nền
+không đổi. 1.0.32 tính phần đệm của bubble quanh body rồi
+giãn/thu bubble + các lớp phủ kín bên trong nó cùng lúc với
+body. (3) Khung giãn giữ bền giữa các lần dựng hình (kiểm
+chứng sau 1.5 giây); số dòng đã mở khoá (soDong=0). Facebook
+giữ nguyên 1.0.31.
 
 ## 1.0.31 thay đổi gì so với 1.0.30
 
