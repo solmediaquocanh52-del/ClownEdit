@@ -1621,13 +1621,12 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
         if (richLayer) {
             richTextDumped = YES;
             NSMutableArray *lean = [[NSMutableArray alloc] init];
-            CEFBLeanLayout(richLayer, lean);
+            CEFBLeanLayout(richLayer, @"FBRichTextLayer", lean);
             CEWriteLogLines(lean);
             NSMutableArray *graphLines = [[NSMutableArray alloc] init];
             NSMutableSet *visited = [[NSMutableSet alloc] init];
             NSUInteger gNodes = 0, gStrings = 0;
-            CEWalkObjectGraph(richLayer, 0, [NSMutableArray arrayWithObject:@"FBRichTextLayer"],
-                              visited, &gNodes, &gStrings, graphLines, 150);
+            CEWalkObjectGraph(richLayer, 0, graphLines, &gNodes, visited, &gStrings);
             CEWriteLogLine([NSString stringWithFormat:
                 @"do-richtext: do thi tu FBRichTextLayer — %lu nut, %lu chuoi",
                 (unsigned long)gNodes, (unsigned long)gStrings]);
