@@ -1,8 +1,37 @@
-# ClownEdit 1.0.23 — Messenger: co giãn trong hook + Facebook: dò màn hình chọn chữ
+# ClownEdit 1.0.24 — Facebook: module sửa thật + Messenger: co giãn tại layout
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.24 thay đổi gì so với 1.0.23
+
+Hai module thật trong một bản:
+
+FACEBOOK — module sửa v1 qua màn hình chọn chữ (ý tưởng của anh
+13:19, bằng chứng log 1.0.23 13:17): màn hình chọn chữ của
+Facebook giữ toàn bộ đoạn chữ được ấn giữ trong biến
+_attributedString của FBRichTextSelectionViewController.
+- Điểm vào: màn hình chọn chữ xuất hiện → đọc _attributedString
+  (chữ gốc) → hiện nút nổi "Sửa hiển thị" ở tầng cửa sổ.
+- Bảng sửa: dùng lại bảng sửa của Messenger (nhãn đích = nil, chế
+  độ Facebook): lưu vào kho theo chữ gốc.
+- Áp lên feed: chữ trong cell do lớp C++ vẽ (FBRichTextLayer) nên
+  không sửa trực tiếp được; thay vào đó phủ một lớp chữ mới
+  (CATextLayer, nền màu feed, font/màu lấy từ _attributedString)
+  đè đúng khung của FBRichTextLayer lớn nhất trong cell mà nội
+  dung trợ giúp (accessibilityLabel) chứa chữ gốc. Lớp phủ nằm
+  trong cell nên cuộn theo cell; cell tái sử dụng thì lớp phủ bị
+  gỡ và đánh giá lại. Áp khi: lưu xong, đóng màn hình chọn chữ, và
+  cell vào màn hình (chỉ khi kho có bản sửa).
+- Cụm dò cell/component/layer cũ vẫn tắt (thủ phạm văng app).
+
+MESSENGER — vì sao 1.0.19/1.0.23 chưa chữa xong lỗi chữ dài bị
+cắt: mọi khung đặt từ nơi khác đều bị LightSpeed ghi đè ở lần
+layout kế tiếp (nó tự tính khung theo chữ gốc). 1.0.24 chuyển vào
+đúng điểm LightSpeed phải đi qua: hook layoutSubviews của
+MSGMessageBodyView — ngay sau khi nó sắp xếp xong, nếu nhãn đang
+giữ chữ sửa thì co giãn lại tại chỗ.
 
 ## 1.0.23 thay đổi gì so với 1.0.22
 

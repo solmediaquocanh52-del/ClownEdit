@@ -1,21 +1,35 @@
-// ClownEdit 1.0.23 — Messenger: co gian ngay trong hook gan chu
-// + Facebook: do man hinh chon chu.
+// ClownEdit 1.0.24 — Facebook: MODULE SUA THAT (qua man hinh chon
+// chu) + Messenger: co gian trong layoutSubviews.
 //
-// MESSENGER (anh nhac lai 13:07 — loi chu dai hien khong du): ban
-// sua co gian 1.0.19 chi chay o luc luu trong bang sua va luc ap
-// lai khi cell vao lai man hinh. Nhung bong bong that trong doan
-// chat nhan chu sua qua HOOK UILabel (Messenger tu gan lai chu khi
-// dung hinh) — duong do truoc day KHONG co gian, nen chu dai van
-// bi ep vao khung cu. 1.0.23 gan viec co gian ngay sau moi lan
-// hook thay chu (ca setText lan setAttributedText), va siet lai:
-// chi co gian khi nhan that su nam trong MSGMessageBodyView.
+// FACEBOOK — dot pha o log 1.0.23 (13:17): man hinh chon chu cua
+// Facebook giu san toan bo doan chu duoc an giu trong bien
+// _attributedString (NSAttributedString) cua
+// FBRichTextSelectionViewController, kem _textView la
+// FBRichTextSelectionTextView. Dung y tuong cua anh (13:19): loi
+// dung chinh diem chon chu/copy nay de sua.
+//   - Diem vao: man hinh chon chu xuat hien -> doc _attributedString
+//     (chu goc) -> hien nut noi "Sua hien thi" o tang cua so.
+//   - Bang sua: dung lai bang sua cua Messenger (nhan dich = nil,
+//     che do Facebook): luu vao kho theo chu goc.
+//   - Ap len feed: chu trong cell van do lop C++ ve (FBRichTextLayer)
+//     nen khong sua truc tiep duoc; thay vao do, PHU mot lop chu moi
+//     (CATextLayer, nen mau feed, font/mau lay tu _attributedString)
+//     de dung khung cua FBRichTextLayer lon nhat trong cell ma
+//     noi dung tro giup (accessibilityLabel) cua cell chua chu goc.
+//     Lop phu nam TRONG cell nen cuon theo cell; cell tai su dung
+//     thi lop phu bi go va danh gia lai. Ap khi: luu xong, dong man
+//     hinh chon chu, va cell vao man hinh (chi khi kho co ban sua).
+//   - Cum do cell/component/layer cu VAN TAT (thu pham vang app).
 //
-// FACEBOOK: giu nguyen vong do man hinh chon chu cua 1.0.22 (mo
-// cau truc FBRichTextSelectionViewController khi an giu chu — cua
-// cuoi cung chua mo de tim chu goc). Cum do cell cu VAN TAT.
-// Log KHONG chua noi dung.
+// MESSENGER — vi sao 1.0.19/1.0.23 chua chua xong loi chu dai bi
+// cat: moi khung em dat deu bi LightSpeed ghi de o lan layout ke
+// tiep (no tu tinh khung theo chu GOC). 1.0.24 chuyen vao dung diem
+// LightSpeed phai di qua: hook layoutSubviews cua
+// MSGMessageBodyView — ngay sau khi no sap xep xong, neu nhan dang
+// giu chu SUA thi co gian lai tai cho. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import <unistd.h>
@@ -32,7 +46,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.23";
+static NSString * const CETweakVersion = @"1.0.24";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -104,6 +118,8 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 - (void)walkFacebookRootView:(UIView *)rootView;
 - (void)walkFacebookLayers:(UIView *)cell;
 - (void)dumpSelectionVC:(UIViewController *)controller;
+- (void)fbEditPillTapped;
+- (void)applyFBCoversDelayed;
 @end
 
 @interface CEEditGestureHandler : NSObject
@@ -1364,6 +1380,263 @@ static void CEFitBubbleLabelToText(UILabel *label) {
     }
 }
 
+// Chu nay co phai la CHU MOI (gia tri trong kho sua) khong — dung
+// cho hook layout cua Messenger (1.0.24).
+static BOOL CEIsReplacementText(NSString *text) {
+    if (!text || [text length] == 0) return NO;
+    BOOL found = NO;
+    [gCELock lock];
+    for (NSString *value in [gCEEdits allValues]) {
+        if ([value isEqualToString:text]) { found = YES; break; }
+    }
+    [gCELock unlock];
+    return found;
+}
+
+// ---------------------------------------------------------------------------
+// MODULE FACEBOOK (1.0.24) — sua hien thi qua man hinh chon chu.
+// Xem tieu de file. Nguyen tac an toan: khong do cell/component/
+// layer hang loat (cum do cu gay vang); chi doc bien cua man hinh
+// chon chu, doc accessibilityLabel cua cell, va quet layer cua
+// DUNG cell khop ban sua (gom co retain truoc khi doc).
+// ---------------------------------------------------------------------------
+static __weak UIViewController *gCEFBSelectionVC = nil;
+static UIButton *gCEFBEditPill = nil;
+static NSDictionary *gCEFBCoverAttrs = nil;
+static BOOL gCEFBApplyPending = NO;
+
+static void CEFBRemoveEditPill(void) {
+    if (gCEFBEditPill) {
+        [gCEFBEditPill removeFromSuperview];
+        gCEFBEditPill = nil;
+    }
+}
+
+static void CEFBInstallEditPill(UIViewController *controller) {
+    if (!gCEEnabled || !controller || !controller.view) return;
+    gCEFBSelectionVC = controller;
+    if (gCEFBEditPill && gCEFBEditPill.superview) return;
+    UIWindow *window = controller.view.window;
+    if (!window) {
+        NSMutableString *diag = [[NSMutableString alloc] init];
+        window = CEPickBadgeWindow(diag);
+    }
+    if (!window) return;
+    UIButton *pill = [UIButton buttonWithType:UIButtonTypeCustom];
+    pill.tag = 771203;
+    pill.backgroundColor = [UIColor systemBlueColor];
+    pill.layer.cornerRadius = 23.0;
+    pill.layer.shadowColor = [UIColor blackColor].CGColor;
+    pill.layer.shadowOpacity = 0.3;
+    pill.layer.shadowRadius = 6.0;
+    pill.layer.shadowOffset = CGSizeMake(0.0, 2.0);
+    [pill setTitle:@"Sửa hiển thị" forState:UIControlStateNormal];
+    [pill setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    pill.titleLabel.font = [UIFont boldSystemFontOfSize:16.0];
+    [pill addTarget:[CEProbeHelper sharedHandler] action:@selector(fbEditPillTapped)
+        forControlEvents:UIControlEventTouchUpInside];
+    CGFloat pillWidth = 190.0;
+    CGFloat pillHeight = 46.0;
+    CGRect bounds = window.bounds;
+    CGFloat safeBottom = 0.0;
+    if (@available(iOS 11.0, *)) safeBottom = window.safeAreaInsets.bottom;
+    pill.frame = CGRectMake((bounds.size.width - pillWidth) / 2.0,
+                            bounds.size.height - safeBottom - 14.0 - pillHeight,
+                            pillWidth, pillHeight);
+    pill.autoresizingMask = UIViewAutoresizingFlexibleTopMargin |
+                            UIViewAutoresizingFlexibleLeftMargin |
+                            UIViewAutoresizingFlexibleRightMargin;
+    [window addSubview:pill];
+    gCEFBEditPill = pill;
+    CEWriteLogLine(@"nut-sua-fb: da hien nut 'Sua hien thi' o tang cua so");
+}
+
+// Doc _attributedString tu man hinh chon chu (bang chung log
+// 1.0.23). Tra chu thuong; outAttrs nhan thuoc tinh ve chu (font,
+// mau) cua doan chu de lop phu dung lai cho giong chu that.
+static NSString *CEFBSelectionText(UIViewController *vc, NSDictionary **outAttrs) {
+    if (outAttrs) *outAttrs = nil;
+    if (!vc) return nil;
+    Ivar iv = class_getInstanceVariable([vc class], "_attributedString");
+    if (!iv) return nil;
+    id value = nil;
+    @try { value = object_getIvar(vc, iv); } @catch (NSException *e) { value = nil; }
+    if (![value isKindOfClass:[NSAttributedString class]]) return nil;
+    NSAttributedString *attr = (NSAttributedString *)value;
+    if (outAttrs && [attr length] > 0) {
+        *outAttrs = [attr attributesAtIndex:0 effectiveRange:NULL];
+    }
+    return [attr string];
+}
+
+// Gom cay layer co RETAIN (mang giu tung layer) — mau an toan cua
+// 1.0.20, dung cho viec phu/go lop trong mot cell.
+static void CEFBCollectLayers(CALayer *root, NSMutableArray *out) {
+    if (!root) return;
+    [out addObject:root];
+    NSUInteger head = 0;
+    while (head < [out count] && [out count] < 300) {
+        CALayer *current = out[head];
+        head++;
+        for (CALayer *sub in [current sublayers]) {
+            [out addObject:sub];
+            if ([out count] >= 300) break;
+        }
+    }
+}
+
+static void CEFBRemoveCoversInRootView(UIView *rootView) {
+    if (!rootView) return;
+    NSMutableArray *flat = [[NSMutableArray alloc] init];
+    CEFBCollectLayers(rootView.layer, flat);
+    for (CALayer *layer in flat) {
+        if ([layer.name isEqualToString:@"ClownEditCover"]) {
+            [layer removeFromSuperlayer];
+        }
+    }
+}
+
+// Noi dung tro giup (accessibility) cua cell + cac view con — noi
+// Facebook khai bao noi dung bai viet cho VoiceOver; dung de khop
+// cell voi chu goc trong kho. Chi doc property, khong do sau.
+static NSString *CEFBCellHaystack(UIView *cell) {
+    NSMutableString *hay = [[NSMutableString alloc] init];
+    if (cell.accessibilityLabel) [hay appendString:cell.accessibilityLabel];
+    NSMutableArray *queue = [[NSMutableArray alloc] init];
+    for (UIView *sub in [cell subviews]) [queue addObject:sub];
+    NSUInteger seen = 0;
+    while ([queue count] > 0 && seen < 120) {
+        UIView *v = [queue firstObject];
+        [queue removeObjectAtIndex:0];
+        seen++;
+        if (v.accessibilityLabel) {
+            [hay appendString:@"\n"];
+            [hay appendString:v.accessibilityLabel];
+        }
+        for (UIView *sub in [v subviews]) [queue addObject:sub];
+    }
+    return hay;
+}
+
+static void CEFBApplyCoversToCell(UIView *cell) {
+    if (!cell) return;
+    UIView *rootView = CEFindRootViewInCell(cell);
+    if (!rootView) return;
+    CEFBRemoveCoversInRootView(rootView);
+    NSDictionary *edits = nil;
+    [gCELock lock];
+    edits = [gCEEdits copy];
+    [gCELock unlock];
+    if ([edits count] == 0) return;
+    NSString *haystack = CEFBCellHaystack(cell);
+    NSString *matched = nil;
+    for (NSString *original in edits) {
+        if ([original length] > 0 &&
+            [haystack rangeOfString:original].location != NSNotFound) {
+            matched = original;
+            break;
+        }
+    }
+    static NSUInteger fbDiagCount = 0;
+    if (!matched) {
+        if (fbDiagCount < 12) {
+            fbDiagCount++;
+            CEWriteLogLine([NSString stringWithFormat:
+                @"phu-fb: cell %@ — khong khop ban sua nao (noi dung tro giup dai %lu)",
+                NSStringFromClass([cell class]), (unsigned long)[haystack length]]);
+        }
+        return;
+    }
+    NSMutableArray *flat = [[NSMutableArray alloc] init];
+    CEFBCollectLayers(rootView.layer, flat);
+    CALayer *rich = nil;
+    CGFloat best = 0.0;
+    for (CALayer *layer in flat) {
+        if ([NSStringFromClass([layer class]) isEqualToString:@"FBRichTextLayer"]) {
+            CGFloat area = layer.frame.size.width * layer.frame.size.height;
+            if (area > best) { best = area; rich = layer; }
+        }
+    }
+    if (!rich || !rich.superlayer) {
+        CEWriteLogLine(@"phu-fb: khop ban sua nhung khong thay FBRichTextLayer trong cell");
+        return;
+    }
+    NSString *replacement = edits[matched];
+    UIFont *font = nil;
+    UIColor *color = nil;
+    if (gCEFBCoverAttrs) {
+        font = gCEFBCoverAttrs[NSFontAttributeName];
+        color = gCEFBCoverAttrs[NSForegroundColorAttributeName];
+    }
+    if (![font isKindOfClass:[UIFont class]]) font = [UIFont systemFontOfSize:16.0];
+    if (![color isKindOfClass:[UIColor class]]) {
+        if (@available(iOS 13.0, *)) color = [UIColor labelColor];
+        else color = [UIColor blackColor];
+    }
+    CGFloat width = rich.frame.size.width;
+    CGSize fit = [replacement boundingRectWithSize:CGSizeMake(width, CGFLOAT_MAX)
+                        options:NSStringDrawingUsesLineFragmentOrigin
+                        attributes:@{NSFontAttributeName: font} context:nil].size;
+    CATextLayer *cover = [CATextLayer layer];
+    cover.name = @"ClownEditCover";
+    cover.string = [[NSAttributedString alloc] initWithString:replacement
+        attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: color}];
+    cover.wrapped = YES;
+    cover.truncationMode = kCATruncationNone;
+    cover.contentsScale = [UIScreen mainScreen].scale;
+    UIColor *bg = nil;
+    UIView *ancestor = cell.superview;
+    while (ancestor && !bg) {
+        UIColor *candidate = ancestor.backgroundColor;
+        if (candidate && CGColorGetAlpha(candidate.CGColor) > 0.95) bg = candidate;
+        ancestor = ancestor.superview;
+    }
+    if (!bg) {
+        if (@available(iOS 13.0, *)) bg = [UIColor systemBackgroundColor];
+        else bg = [UIColor whiteColor];
+    }
+    cover.backgroundColor = bg.CGColor;
+    CGRect frame = rich.frame;
+    frame.size.height = MAX(frame.size.height, ceil(fit.height) + 4.0);
+    cover.frame = frame;
+    [rich.superlayer addSublayer:cover];
+    CEWriteLogLine([NSString stringWithFormat:
+        @"phu-fb: DA PHU cell %@ — goc dai %lu -> moi dai %lu",
+        NSStringFromClass([cell class]),
+        (unsigned long)[matched length], (unsigned long)[replacement length]]);
+}
+
+static void CEFBApplyCoversInWindow(UIWindow *window) {
+    if (!window) return;
+    NSMutableArray *queue = [[NSMutableArray alloc] init];
+    [queue addObject:window];
+    NSUInteger seen = 0;
+    while ([queue count] > 0 && seen < 500) {
+        UIView *v = [queue firstObject];
+        [queue removeObjectAtIndex:0];
+        seen++;
+        if ([v isKindOfClass:[UICollectionView class]]) {
+            for (UIView *cell in [(UICollectionView *)v visibleCells]) {
+                CEFBApplyCoversToCell(cell);
+            }
+        }
+        for (UIView *sub in [v subviews]) [queue addObject:sub];
+    }
+}
+
+// Len lich ap lop phu (gom mot lan, chi khi kho co ban sua).
+static void CEScheduleFBApply(void) {
+    if (!gCEIsFacebook || gCEFBApplyPending) return;
+    [gCELock lock];
+    BOOL has = [gCEEdits count] > 0;
+    [gCELock unlock];
+    if (!has) return;
+    gCEFBApplyPending = YES;
+    [[CEProbeHelper sharedHandler] performSelector:@selector(applyFBCoversDelayed)
+                                        withObject:nil
+                                        afterDelay:0.7];
+}
+
 // Ap mot ban sua trong kho len mot nhan (neu chu dang hien la khoa).
 // Tra YES neu da thay. Dung lai dung logic cua hook UILabel.
 static BOOL CEApplyStoredEditToLabel(UILabel *label) {
@@ -1711,6 +1984,47 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
             (unsigned long)richCount]];
     }
     CEWriteLogLines(lines);
+}
+
+- (void)applyFBCoversDelayed {
+    gCEFBApplyPending = NO;
+    if (!gCEIsFacebook) return;
+    CEFBApplyCoversInWindow(CEKeyWindow());
+}
+
+- (void)fbEditPillTapped {
+    NSDictionary *attrs = nil;
+    NSString *plain = CEFBSelectionText(gCEFBSelectionVC, &attrs);
+    if (!plain || [plain length] == 0) {
+        CEWriteLogLine(@"nut-sua-fb: khong doc duoc chu tu man hinh chon chu");
+        return;
+    }
+    if (attrs) gCEFBCoverAttrs = attrs;
+    NSString *current = nil;
+    [gCELock lock];
+    current = gCEEdits[plain];
+    [gCELock unlock];
+    BOOL isEdited = current != nil;
+    if (!current) current = plain;
+    CEEditorViewController *editor = [[CEEditorViewController alloc]
+        initWithLabel:nil originalText:plain currentText:current isEdited:isEdited];
+    CEFBRemoveEditPill();
+    CEWriteLogLine([NSString stringWithFormat:
+        @"nut-sua-fb: mo bang sua, chu goc dai %lu, da sua=%d",
+        (unsigned long)[plain length], isEdited ? 1 : 0]);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        UIWindow *window = CEKeyWindow();
+        UIViewController *presenter = window ? window.rootViewController : nil;
+        while (presenter && presenter.presentedViewController) {
+            presenter = presenter.presentedViewController;
+        }
+        if (presenter) {
+            [presenter presentViewController:editor animated:YES completion:nil];
+        } else {
+            CEWriteLogLine(@"nut-sua-fb: khong tim thay presenter de mo bang sua");
+        }
+    });
 }
 
 - (void)walkFacebookRootView:(UIView *)rootView {
@@ -2296,6 +2610,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
     totalEdits = [gCEEdits count];
     [gCELock unlock];
     CEPersistEdits();
+    if (!label) CEScheduleFBApply();
 
     NSString *applyText = ([newText length] == 0 || [newText isEqualToString:original])
         ? original : newText;
@@ -2320,6 +2635,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
     NSUInteger totalEdits = [gCEEdits count];
     [gCELock unlock];
     CEPersistEdits();
+    if (!label) CEScheduleFBApply();
     if (label) {
         CESetApplying(YES);
         label.text = original;
@@ -2591,7 +2907,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.23-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.24-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2776,13 +3092,11 @@ static void CEInstallBadgeIfNeeded(void) {
         }
         // Facebook (1.0.13): man hinh binh luan xuat hien lan dau ->
         // do cay component trong view cua no.
-        // Facebook (1.0.22): man hinh chon chu xuat hien -> mo cau
-        // truc cua chinh no (nhe, mot lan). Cum do cell cu VAN TAT.
-        if (gCEIsFacebook && firstTime &&
+        // Facebook (1.0.24): man hinh chon chu xuat hien -> hien
+        // nut sua (MOI lan, khong khoa firstTime nhu loi 1.0.11).
+        if (gCEIsFacebook &&
             [className isEqualToString:@"FBRichTextSelectionViewController"]) {
-            [[CEProbeHelper sharedHandler] performSelector:@selector(dumpSelectionVC:)
-                                                withObject:controller
-                                                afterDelay:0.5];
+            CEFBInstallEditPill(controller);
         }
         if (NO && gCEIsFacebook && firstTime &&
             [className rangeOfString:@"Comment"].location != NSNotFound) {
@@ -2823,6 +3137,34 @@ static void CEInstallBadgeIfNeeded(void) {
             gCECurrentOverlay == (UIViewController *)self) {
             CERemoveEditPill();
             gCECurrentOverlay = nil;
+        }
+        if (gCEIsFacebook && gCEFBSelectionVC &&
+            gCEFBSelectionVC == (UIViewController *)self) {
+            CEFBRemoveEditPill();
+            gCEFBSelectionVC = nil;
+            CEScheduleFBApply();
+        }
+    } @catch (NSException *exception) {
+    }
+}
+
+%end
+
+// ---------------------------------------------------------------------------
+// HOOK (1.0.24): MSGMessageBodyView layoutSubviews — diem LightSpeed
+// phai di qua moi lan sap xep bong bong. Ngay sau khi no sap xong,
+// neu nhan dang giu CHU SUA thi co gian lai tai cho (cac khung dat
+// tu noi khac deu bi lan layout nay ghi de — loi 1.0.19/1.0.23).
+// ---------------------------------------------------------------------------
+%hook MSGMessageBodyView
+
+- (void)layoutSubviews {
+    %orig;
+    if (!gCEEditEnabled) return;
+    @try {
+        UILabel *label = CEFindBubbleLabel((UIView *)self);
+        if (label && CEIsReplacementText(label.text)) {
+            CEFitBubbleLabelToText(label);
         }
     } @catch (NSException *exception) {
     }
@@ -2906,7 +3248,7 @@ static void CEInstallBadgeIfNeeded(void) {
         UIView *cellView = (UIView *)self;
         if (!cellView.window) return;
         if (gCEIsMessenger) CEProbeDeepWalkCellIfNeeded(cellView);
-        if (gCEIsFacebook) CEProbeFacebookCellIfNeeded(cellView);
+        if (gCEIsFacebook) { CEProbeFacebookCellIfNeeded(cellView); CEScheduleFBApply(); }
         if (gCEEditEnabled) {
             NSUInteger nodeCount = 0;
             CEAttachGesturesInView(cellView, 0, &nodeCount);
@@ -2926,7 +3268,7 @@ static void CEInstallBadgeIfNeeded(void) {
         UIView *cellView = (UIView *)self;
         if (!cellView.window) return;
         if (gCEIsMessenger) CEProbeDeepWalkCellIfNeeded(cellView);
-        if (gCEIsFacebook) CEProbeFacebookCellIfNeeded(cellView);
+        if (gCEIsFacebook) { CEProbeFacebookCellIfNeeded(cellView); CEScheduleFBApply(); }
         if (gCEEditEnabled) {
             NSUInteger nodeCount = 0;
             CEAttachGesturesInView(cellView, 0, &nodeCount);
@@ -3072,7 +3414,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.23 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.24 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

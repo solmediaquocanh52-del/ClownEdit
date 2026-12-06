@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.23 gồm hai việc: (1) Messenger — sửa tận gốc lỗi chữ dài hiện không đủ: việc co giãn bong bóng nay chạy ngay trong hook gán chữ (đường bong bóng thật trong đoạn chat nhận chữ sửa), trước đây nó chỉ chạy lúc lưu trong bảng sửa nên khung vẫn bị ép theo chữ gốc; (2) Facebook — dò màn hình chọn chữ của chính Facebook khi ấn giữ (mổ cấu trúc biến của nó để tìm nơi giữ chữ gốc). Cụm dò cell cũ của Facebook vẫn tắt. Cách thử Messenger: sửa một tin ngắn thành đoạn dài mấy chục từ, bong bóng phải nở ra hiện đủ chữ ngay trong đoạn chat. Cách giúp Facebook: ấn giữ một đoạn chữ cho hiện màn hình chọn chữ, đợi vài giây, đóng lại, xuất log gửi lại.</string>
+			<string>Bản 1.0.24 là bản sửa thật cho cả hai app. FACEBOOK: ấn giữ một đoạn chữ trong bài viết/bình luận → màn hình chọn chữ của Facebook hiện ra → có thêm nút Sửa hiển thị nổi → bấm vào, sửa chữ, Lưu; đoạn chữ đó trên feed sẽ hiện chữ mới (vẽ phủ đúng vị trí, cuộn theo bài). Khôi phục: ấn giữ lại đoạn đó, mở bảng sửa, bấm Khôi phục gốc. MESSENGER: sửa tận gốc lỗi chữ dài bị cắt — việc co giãn bong bóng chuyển vào đúng điểm Messenger sắp xếp lại bong bóng (layoutSubviews), nên chữ dài hiện đủ và giữ nguyên khi cuộn. Cách thử Messenger: sửa tin ngắn thành đoạn dài, xem ngay trong đoạn chat và cuộn qua lại.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.23 — Messenger: co giãn bong bóng ngay trong hook gán chữ (sửa tận gốc lỗi chữ dài hiện không đủ); Facebook: dò màn hình chọn chữ khi ấn giữ. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.24 — Facebook: module sửa thật qua màn hình chọn chữ (ấn giữ chữ → nút Sửa hiển thị → sửa → chữ mới hiện trên feed); Messenger: co giãn bong bóng tại điểm sắp xếp layout nên chữ dài hiện đủ. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.23</string>
+			<string>ClownEdit 1.0.24</string>
 		</dict>
 	</array>
 </dict>
