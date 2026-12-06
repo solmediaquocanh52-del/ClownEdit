@@ -1,17 +1,20 @@
-// ClownEdit 1.0.21 — Facebook: TAT TOAN BO vong do (kiem chung vang).
+// ClownEdit 1.0.22 — Facebook: do rieng man hinh chon chu.
 //
-// 1.0.20 van vang khi an giu chu tren Facebook (anh bao 12:41), du
-// vong do layer da viet lai an toan — vay thu pham nam o mot cho
-// khac trong cum may do cua Facebook (do component / do thi / do
-// layer), khong phai o cach doc layer. Dong thoi ket qua do da
-// chot: do thi tu FBRichTextLayer chi 2 nut, 0 chuoi — chu cua
-// Facebook nam phia C++ o MOII tang (component, du lieu, lop ve),
-// duong ObjC da het.
+// Anh chot 2026-12-06 13:06: "tim cach fix sua dc di em" — phai
+// sua duoc tren Facebook. Duong du lieu ObjC da het (chu nam phia
+// C++ o moi tang), nhung con mot cua chua ai mo: khi anh AN GIU
+// mot doan chu tren Facebook, chinh Facebook mo man hinh chon chu
+// rieng (FBRichTextSelectionViewController) — man hinh do bat buoc
+// phai biet doan chu dang chon, va no la code ObjC cua Facebook.
 //
-// 1.0.21 tat het moi hoat dong do trong Facebook (module FB chi con
-// nut tron + bang), Messenger giu nguyen. Neu ban nay an giu khong
-// vang nua thi thu pham chac chan nam trong cum do — va cum do
-// cung het viec de lam. Log KHONG chua noi dung.
+// 1.0.22 chi lam mot viec nhe va an toan: khi man hinh chon chu
+// xuat hien, mo cau truc bien (ivar) cua chinh no — ten bien, kieu,
+// va DO DAI cua moi chuoi no giu (khong ghi noi dung). Neu chu nam
+// o day thi co duong doc chu goc -> mo bang sua -> ve chu moi de
+// len dung vi tri do (lop ve de nam trong cell nen cuon theo
+// cell). Cum may do cu (do cell/component/layer) VAN TAT — chinh
+// no gay vang o 1.0.19/1.0.20, da kiem chung o 1.0.21. Messenger
+// giu nguyen. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
@@ -30,7 +33,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.21";
+static NSString * const CETweakVersion = @"1.0.22";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -101,6 +104,7 @@ static void CEClearEditsNotificationCallback(CFNotificationCenterRef center, voi
 - (void)editPillTapped;
 - (void)walkFacebookRootView:(UIView *)rootView;
 - (void)walkFacebookLayers:(UIView *)cell;
+- (void)dumpSelectionVC:(UIViewController *)controller;
 @end
 
 @interface CEEditGestureHandler : NSObject
@@ -1635,6 +1639,79 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
     }
 }
 
+- (void)dumpSelectionVC:(UIViewController *)controller {
+    if (!controller) return;
+    NSMutableArray *lines = [[NSMutableArray alloc] init];
+    [lines addObject:[NSString stringWithFormat:
+        @"do-selection: bat dau mo cau truc %@",
+        NSStringFromClass([controller class])]];
+    // Chi doc ivar cua CHINH controller (va cac lop cha toi
+    // UIViewController): ten bien, kieu, class cua gia tri, va DO
+    // DAI neu gia tri la chuoi. Khong de quy, khong dung KVC.
+    Class cls = [controller class];
+    NSUInteger total = 0;
+    while (cls && cls != [UIViewController class] && total < 140) {
+        unsigned int count = 0;
+        Ivar *ivars = class_copyIvarList(cls, &count);
+        for (unsigned int i = 0; i < count && total < 140; i++) {
+            const char *name = ivar_getName(ivars[i]);
+            const char *type = ivar_getTypeEncoding(ivars[i]);
+            NSString *note = @"";
+            if (type && type[0] == '@') {
+                id value = nil;
+                @try { value = object_getIvar(controller, ivars[i]); }
+                @catch (NSException *e) { value = nil; }
+                if ([value isKindOfClass:[NSString class]]) {
+                    note = [NSString stringWithFormat:@" -> chu dai %lu",
+                        (unsigned long)[(NSString *)value length]];
+                } else if ([value isKindOfClass:[NSAttributedString class]]) {
+                    note = [NSString stringWithFormat:@" -> chu-phong dai %lu",
+                        (unsigned long)[(NSAttributedString *)value length]];
+                } else if (value) {
+                    note = [NSString stringWithFormat:@" -> %@",
+                        NSStringFromClass([value class])];
+                } else {
+                    note = @" -> (nil)";
+                }
+            }
+            [lines addObject:[NSString stringWithFormat:@"  %@.%s : %s%@",
+                NSStringFromClass(cls), name ? name : "?", type ? type : "?", note]];
+            total++;
+        }
+        if (ivars) free(ivars);
+        cls = class_getSuperclass(cls);
+    }
+    // View con truc tiep cua man hinh chon chu + so FBRichTextLayer
+    // trong cay layer cua no (gom co retain truoc khi dem — an
+    // toan nhu ban 1.0.20).
+    UIView *root = controller.view;
+    if (root) {
+        NSMutableArray *subNames = [[NSMutableArray alloc] init];
+        for (UIView *sub in [root subviews]) {
+            [subNames addObject:NSStringFromClass([sub class])];
+        }
+        [lines addObject:[NSString stringWithFormat:
+            @"do-selection: view con truc tiep (%lu): %@",
+            (unsigned long)[subNames count],
+            [subNames componentsJoinedByString:@", "]]];
+        NSMutableArray *flat = [[NSMutableArray alloc] init];
+        if (root.layer) [flat addObject:root.layer];
+        NSUInteger head = 0, richCount = 0;
+        while (head < [flat count] && [flat count] < 200) {
+            CALayer *current = flat[head]; head++;
+            if ([NSStringFromClass([current class]) isEqualToString:@"FBRichTextLayer"]) richCount++;
+            for (CALayer *sub in [current sublayers]) {
+                [flat addObject:sub];
+                if ([flat count] >= 200) break;
+            }
+        }
+        [lines addObject:[NSString stringWithFormat:
+            @"do-selection: cay layer cua man hinh chon chu co %lu FBRichTextLayer",
+            (unsigned long)richCount]];
+    }
+    CEWriteLogLines(lines);
+}
+
 - (void)walkFacebookRootView:(UIView *)rootView {
     if (!rootView) return;
     // 1.0.14: ghi dong bat dau TRUOC moi cong thoat — het hop den.
@@ -2513,7 +2590,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.21-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.22-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -2698,6 +2775,14 @@ static void CEInstallBadgeIfNeeded(void) {
         }
         // Facebook (1.0.13): man hinh binh luan xuat hien lan dau ->
         // do cay component trong view cua no.
+        // Facebook (1.0.22): man hinh chon chu xuat hien -> mo cau
+        // truc cua chinh no (nhe, mot lan). Cum do cell cu VAN TAT.
+        if (gCEIsFacebook && firstTime &&
+            [className isEqualToString:@"FBRichTextSelectionViewController"]) {
+            [[CEProbeHelper sharedHandler] performSelector:@selector(dumpSelectionVC:)
+                                                withObject:controller
+                                                afterDelay:0.5];
+        }
         if (NO && gCEIsFacebook && firstTime &&
             [className rangeOfString:@"Comment"].location != NSNotFound) {
             [[CEProbeHelper sharedHandler] performSelector:@selector(walkFacebookRootView:)
@@ -2981,7 +3066,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.21 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.22 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

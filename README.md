@@ -1,8 +1,25 @@
-# ClownEdit 1.0.21 — Facebook: tắt toàn bộ vòng dò (kiểm chứng văng)
+# ClownEdit 1.0.22 — Facebook: dò màn hình chọn chữ
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.22 thay đổi gì so với 1.0.21
+
+Anh chốt 2026-12-06 13:06: "tìm cách fix sửa dc đi em" — phải sửa
+được trên Facebook. Đường dữ liệu ObjC đã hết (chữ nằm phía C++ ở
+mọi tầng), nhưng còn một cửa chưa ai mở: khi anh ấn giữ một đoạn
+chữ trên Facebook, chính Facebook mở màn hình chọn chữ riêng
+(FBRichTextSelectionViewController) — màn hình đó bắt buộc phải
+biết đoạn chữ đang chọn, và nó là code ObjC của Facebook.
+
+1.0.22 chỉ làm một việc nhẹ và an toàn: khi màn hình chọn chữ xuất
+hiện, mổ cấu trúc biến (ivar) của chính nó — tên biến, kiểu, và độ
+dài của mọi chuỗi nó giữ (không ghi nội dung). Nếu chữ nằm ở đây
+thì có đường đọc chữ gốc → mở bảng sửa → vẽ chữ mới đè lên đúng vị
+trí đó (lớp vẽ đè nằm trong cell nên cuộn theo cell). Cụm máy dò
+cũ (dò cell/component/layer) vẫn tắt — chính nó gây văng ở
+1.0.19/1.0.20, đã kiểm chứng ở 1.0.21. Messenger giữ nguyên.
 
 ## 1.0.21 thay đổi gì so với 1.0.20
 

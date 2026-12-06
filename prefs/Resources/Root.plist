@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.21 tắt toàn bộ vòng dò trong Facebook để kiểm chứng lỗi văng khi ấn giữ chữ: bản 1.0.20 vẫn văng dù vòng dò layer đã viết lại an toàn, nên thủ phạm nằm ở một chỗ khác trong cụm máy dò của Facebook. Bản này module Facebook chỉ còn nút tròn và bảng trong app (không dò gì nữa) — nếu ấn giữ hết văng thì chắc chắn thủ phạm nằm trong cụm dò. Kết quả dò đã chốt: chữ Facebook nằm phía C++ ở mọi tầng (component, dữ liệu, cả lớp vẽ FBRichTextLayer), đường ObjC đã hết. Messenger giữ nguyên.</string>
+			<string>Bản 1.0.22 đi tìm đường sửa trên Facebook qua màn hình chọn chữ của chính Facebook: khi ấn giữ một đoạn chữ, Facebook mở màn hình chọn chữ riêng — màn hình đó bắt buộc phải biết đoạn chữ đang chọn. Bản này (nhẹ, một lần duy nhất) mổ cấu trúc biến của màn hình chọn chữ khi nó xuất hiện: tên biến, kiểu, và độ dài của mọi chuỗi nó giữ. Nếu chữ nằm ở đây thì sẽ có đường đọc chữ gốc, mở bảng sửa và vẽ chữ mới đè đúng vị trí. Cụm máy dò cũ vẫn tắt (nó là thủ phạm gây văng ở 1.0.19/1.0.20). Messenger giữ nguyên. Cách giúp: mở Facebook, ấn giữ một đoạn chữ trong bài viết cho hiện màn hình chọn chữ, đợi vài giây, đóng lại, rồi xuất log gửi lại.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.21 — Facebook: tắt toàn bộ vòng dò để kiểm chứng lỗi văng khi ấn giữ; module FB chỉ còn nút tròn + bảng. Messenger giữ nguyên bản sửa co giãn. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.22 — Facebook: dò màn hình chọn chữ của Facebook (mổ cấu trúc biến của FBRichTextSelectionViewController khi ấn giữ chữ) để tìm đường sửa thật; cụm dò cũ vẫn tắt. Messenger giữ nguyên. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.21</string>
+			<string>ClownEdit 1.0.22</string>
 		</dict>
 	</array>
 </dict>
