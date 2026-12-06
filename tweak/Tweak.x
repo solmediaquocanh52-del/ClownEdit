@@ -1,19 +1,26 @@
-// ClownEdit 1.0.33 — hai mat tran "thay dai ma hien it":
+// ClownEdit 1.0.34 — Messenger: kich hoat gian lai tu chinh
+// layoutSubviews cua nhan (an toan), + chan dem lech cho bubble.
 //
-// FACEBOOK (thay that, tim thay trong code): chieu cao lop phu
-// tu 1.0.24 lay theo fit.height — do la kich thuoc cua chu GOC
-// do o vong thu co chu, khong phai chu moi. Chu moi dai hon ->
-// xuong dong vuot khung -> cac dong duoi bi cat. Ban nay do
-// rieng chu MOI trong chieu rong khoi chu va cho lop phu cao
-// theo no; dong DA PHU ghi them "cao phu".
-// MESSENGER (soi tiep): log da chung khung nhan/body gian dung
-// va ben (255x41, soDong=0) ma anh van thay it chu — con mot
-// khau chua soi: khau VE cua MDSLabel. Dong kiem chung sau
-// 1.5s nay ghi them "soi-ve": khung chu thuc te nhan se ve
-// (textRectForBounds), lineBreakMode, chuoi khung + co clip
-// cua cac view cha, va MDSLabel co ghi de drawTextInRect /
-// textRectForBounds hay khong. Messenger giu nguyen co che
-// 1.0.32, Facebook giu pixel 1.0.31. Log KHONG chua noi dung.
+// Log 1.0.33 (phien 17:03) soi-ve lam sach khau ve: MDSLabel
+// KHONG ghi de drawTextInRect/textRect (0/0), lineBreak=0,
+// khung ve = khung nhan, khong view cha nao cat o cap bong
+// bong. Gian nen 1.0.32 chay dung (nen 124x38 -> 279x57).
+// Thu pham con lai bat tai tran luc 17:03:47: nhan giu chu MOI
+// dai 46 nhung khung bi dat lai {106,22} cua chu goc, trong
+// khi cac lop chua van gian 297x57 — LightSpeed chay lai
+// layout noi dung (chi nhan + body) theo model ma KHONG dat
+// lai chu, nen khong kich hoat nao hien co (hook setText, nhip
+// vao cell) ban gian lai duoc; chu dai nam trong khung nho nen
+// chi hien may dong dau. Ban nay: layoutSubviews cua MDSLabel
+// (sau %orig, KHONG cham khung trong luot layout — bai hoc
+// dong bang 1.0.24) chi DO NHANH: chu dang giu la chu sua va
+// chieu cao can o chieu rong hien tai vuot khung > 1.5pt thi
+// HEN nhip gian tre +0.05s (co co gop kem theo nhan, xoa trong
+// fitLabelDelayed). Khung da dung -> do khong vuot -> khong
+// hen gi ca. Kem chan dem lech cho ke hoach bubble: dem bat
+// kha thi (bubble con gian trong khi body da reset) thi gian
+// bubble theo dung delta cua body. Facebook giu nguyen
+// 1.0.33. Log KHONG chua noi dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -33,7 +40,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.33";
+static NSString * const CETweakVersion = @"1.0.34";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1481,10 +1488,23 @@ static void CEFitBubbleLabelToText(UILabel *label) {
             if (anchorRight) {
                 newBodyInCell.origin.x = bInCell.origin.x + bInCell.size.width - newBodyW;
             }
-            CGRect newBubbleInCell = CGRectMake(newBodyInCell.origin.x - padL,
-                                                newBodyInCell.origin.y - padT,
-                                                newBodyW + padL + padR,
-                                                newBodyH + padT + padB);
+            CGRect newBubbleInCell;
+            if (padL < 0.0 || padT < 0.0 || padR < 0.0 || padB < 0.0 ||
+                padL > 40.0 || padR > 40.0 || padT > 24.0 || padB > 24.0) {
+                // 1.0.34: dem bat kha thi = trang thai lech
+                // (bubble con gian, body da bi dat lai) — gian
+                // bubble theo dung delta cua body.
+                newBubbleInCell = CGRectMake(
+                    bbInCell.origin.x - (anchorRight ? dW : 0.0),
+                    bbInCell.origin.y,
+                    bbInCell.size.width + dW,
+                    bbInCell.size.height + dH);
+            } else {
+                newBubbleInCell = CGRectMake(newBodyInCell.origin.x - padL,
+                                             newBodyInCell.origin.y - padT,
+                                             newBodyW + padL + padR,
+                                             newBodyH + padT + padB);
+            }
             newBubbleFrame = [cell convertRect:newBubbleInCell
                                         toView:bubbleView.superview];
             bubbleOldBounds = bubbleView.bounds;
@@ -1573,6 +1593,10 @@ static void CEFitBubbleLabelToText(UILabel *label) {
             (double)newBubbleFrame.size.width, (double)newBubbleFrame.size.height]);
     }
 }
+
+// 1.0.34: khoa gop nhip gian tre kem theo tung nhan — tranh
+// hen chong cheo khi layoutSubviews chay lien tuc luc cuon.
+static const void *kCEFitScheduledKey = &kCEFitScheduledKey;
 
 // Chu nay co phai la CHU MOI (gia tri trong kho sua) khong — dung
 // cho hook layout cua Messenger (1.0.24).
@@ -2375,7 +2399,11 @@ static void CEInstallEditPillIfNeeded(UIViewController *overlay) {
 - (void)fitLabelDelayed:(UILabel *)label {
     // 1.0.25: co gian TRE sau layout — chi ap khi nhan van dang
     // giu chu sua (cell co the da tai su dung cho tin khac).
-    if (!label || !gCEEditEnabled) return;
+    if (!label) return;
+    // 1.0.34: nhip da chay — ha co gop cua kich hoat layout.
+    objc_setAssociatedObject(label, kCEFitScheduledKey, nil,
+        OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!gCEEditEnabled) return;
     if (!CEIsReplacementText(label.text)) return;
     CEFitBubbleLabelToText(label);
 }
@@ -3304,7 +3332,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.33-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.34-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3674,6 +3702,42 @@ static void CEInstallBadgeIfNeeded(void) {
 // ---------------------------------------------------------------------------
 %hook MDSLabel
 
+- (void)layoutSubviews {
+    %orig;
+    // 1.0.34: kich hoat gian lai AN TOAN — chi do + hen nhip
+    // tre, TUYET DOI khong doi khung trong luot layout (bai
+    // hoc dong bang cua 1.0.24). Chi ban khi nhan dang giu
+    // chu sua ma khung da bi dat lai nho hon nhu cau.
+    if (!gCEEditEnabled) return;
+    @try {
+        UILabel *ceLabel = (UILabel *)self;
+        NSString *ceText = ceLabel.text;
+        if (!ceText || [ceText length] == 0) return;
+        if (!CEIsReplacementText(ceText)) return;
+        if (objc_getAssociatedObject(self, kCEFitScheduledKey)) return;
+        if (ceLabel.frame.size.width < 1.0 || ceLabel.frame.size.height < 1.0) return;
+        CGSize ceNeed = [ceText boundingRectWithSize:CGSizeMake(ceLabel.frame.size.width, CGFLOAT_MAX)
+            options:NSStringDrawingUsesLineFragmentOrigin
+            attributes:@{NSFontAttributeName: ceLabel.font ?: [UIFont systemFontOfSize:17.0]}
+            context:nil].size;
+        if (ceNeed.height > ceLabel.frame.size.height + 1.5) {
+            objc_setAssociatedObject(self, kCEFitScheduledKey, @YES,
+                OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [[CEProbeHelper sharedHandler] performSelector:@selector(fitLabelDelayed:)
+                                                withObject:ceLabel afterDelay:0.05];
+            static NSUInteger ceTrigCount = 0;
+            if (ceTrigCount < 12) {
+                ceTrigCount++;
+                CEWriteLogLine([NSString stringWithFormat:
+                    @"kich-hoat: layout thay khung nhan {%.0f,%.0f} nho hon nhu cau cao %.0f (chu dai %lu) — da hen gian lai",
+                    (double)ceLabel.frame.size.width, (double)ceLabel.frame.size.height,
+                    (double)ceNeed.height, (unsigned long)[ceText length]]);
+            }
+        }
+    } @catch (NSException *exception) {
+    }
+}
+
 - (CGSize)sizeThatFits:(CGSize)size {
     CGSize result = %orig;
     static NSUInteger ceProbeCount = 0;
@@ -3859,7 +3923,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.33 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.34 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),

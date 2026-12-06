@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.33 trị tiếp lỗi "thay chữ dài mà hiện ít chữ" ở cả hai app. Facebook (thay thật): chiều cao lớp phủ trước nay lấy theo kích thước của chữ GỐC đo ở vòng thử cỡ chữ — chữ mới dài hơn là các dòng dưới vượt khung và bị cắt; nay đo riêng chữ mới và cho lớp phủ cao theo nó. Messenger (soi khâu cuối): log đã chứng khung giãn đúng và bền mà chữ vẫn hiện ít, nên bản này ghi thêm dòng "soi-ve" ở nhịp kiểm chứng — khung chữ thực tế nhãn sẽ vẽ, chế độ cắt dòng, chuỗi khung và cờ cắt của các view cha, và nhãn MDSLabel có tự ghi đè hàm vẽ hay không — để kết tội đúng khâu vẽ. Messenger giữ cơ chế giãn cả tấm nền của 1.0.32, Facebook giữ cách đọc pixel của 1.0.31.</string>
+			<string>Bản 1.0.34 bắt tận tay thủ phạm cuối của Messenger (log 17:03): nhãn giữ nguyên chữ mới dài 46 nhưng khung bị Messenger đặt lại cỡ chữ gốc {106,22}, trong khi các lớp chứa vẫn giãn — vì Messenger chạy lại layout nội dung mà không đặt lại chữ, nên không nhịp giãn nào trước đây được kích hoạt; chữ dài nằm trong khung nhỏ nên chỉ hiện mấy dòng đầu. Nay chính layoutSubviews của nhãn thành ngòi kích hoạt an toàn: nó chỉ đo nhanh và hẹn nhịp giãn trễ (không bao giờ đổi khung ngay trong lượt layout — bài học đóng băng 1.0.24), khung đã đúng thì không hẹn gì cả. Kèm chặn đệm lệch cho tấm nền khi hai bên lệch trạng thái. Khâu vẽ đã được soi sạch ở 1.0.33 (nhãn không ghi đè hàm vẽ, không view cha nào cắt). Facebook giữ nguyên 1.0.33.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.33 — Facebook: chiều cao lớp phủ theo chữ MỚI (trước lấy theo chữ gốc nên dòng dưới bị cắt); Messenger: thêm soi khâu vẽ của nhãn (soi-ve). Gộp cả giãn tấm nền Messenger 1.0.32 và pixel nền Facebook 1.0.31. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.34 — Messenger: layoutSubviews của nhãn làm ngòi hẹn giãn lại khi khung bị đặt lại nhỏ hơn chữ (thủ phạm bắt tại trận trong log 1.0.33), kèm chặn đệm lệch cho tấm nền. Facebook giữ nguyên 1.0.33. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.33</string>
+			<string>ClownEdit 1.0.34</string>
 		</dict>
 	</array>
 </dict>

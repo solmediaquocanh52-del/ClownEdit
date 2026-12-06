@@ -1,8 +1,21 @@
-# ClownEdit 1.0.33 — "thay dài hiện ít": FB cao theo chữ mới + soi khâu vẽ Messenger
+# ClownEdit 1.0.34 — Messenger: ngòi giãn lại từ layoutSubviews của nhãn
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.34 thay đổi gì so với 1.0.33
+
+Log 1.0.33 bắt tại trận: nhãn giữ chữ mới dài 46 trong khung
+{106,22} của chữ gốc trong khi các lớp chứa vẫn giãn 297x57 —
+Messenger chạy lại layout nội dung mà không đặt lại chữ, nên
+không nhịp giãn cũ nào được kích hoạt. soi-ve cũng làm sạch
+khâu vẽ (không ghi đè hàm vẽ, không clip). 1.0.34: 
+layoutSubviews của MDSLabel làm ngòi AN TOAN — chỉ đo nhanh
+(chiều cao cần ở bề rộng hiện tại vượt khung > 1.5pt) rồi hẹn
+nhịp giãn trễ +0.05s qua cờ gộp; không đổi khung trong lượt
+layout (bài học 1.0.24). Kèm chặn đệm lệch cho bubble.
+Facebook giữ nguyên 1.0.33.
 
 ## 1.0.33 thay đổi gì so với 1.0.32
 
