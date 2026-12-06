@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Bản 1.0.30 sửa hai lỗi Facebook còn lại theo log 1.0.29: (1) nền đen một số chỗ — lớp phủ nay có cổng màu (giao diện sáng thì bỏ qua màu gần-đen khi lấy nền, giao diện tối thì bỏ màu gần-trắng) và log ghi rõ màu nền đã lấy dạng #RRGGBB cho từng lớp phủ; (2) cỡ chữ đo lệch lúc cell còn dựng dở — cỡ lớn nhất đo được cho mỗi đoạn gốc được ghim lại và dùng cho mọi lần phủ sau. Messenger giữ nguyên 1.0.29 (đang chờ log phía Messenger để đi tiếp đường sâu).</string>
+			<string>Bản 1.0.31 thay hẳn cách lấy màu nền của lớp phủ Facebook: thay vì đoán qua chuỗi lớp chứa (vẫn lọt màu #252728 ở 1.0.30), nay vẽ lại hình của chính cell và đọc pixel thật ngay sát mép khối chữ — đó là màu đang nằm sau chữ thật sự, đúng cả cho nền bong bóng bình luận lẫn bài feed, ở cả giao diện sáng và tối. Không đọc được pixel mới quay về cách cũ. Log ghi thêm nguồn màu và chế độ giao diện để đối chiếu. Messenger giữ nguyên 1.0.29.</string>
 			<key>label</key>
 			<string>Trạng thái</string>
 		</dict>
@@ -212,9 +212,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ClownEdit 1.0.30 — Facebook: cổng màu nền chống nền đen sai chỗ + ghim cỡ chữ lớn nhất đã đo + log màu nền #RRGGBB từng lớp phủ. Messenger giữ nguyên bản soi 1.0.29. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
+			<string>ClownEdit 1.0.31 — Facebook: màu nền lớp phủ đọc từ pixel thật của cell (sát mép khối chữ), hết đoán qua chuỗi lớp; log ghi nguồn màu + chế độ giao diện. Messenger giữ nguyên bản soi 1.0.29. Log KHÔNG chứa nội dung tin nhắn: chỉ có tên class, tên biến, độ dài và số đếm.</string>
 			<key>label</key>
-			<string>ClownEdit 1.0.30</string>
+			<string>ClownEdit 1.0.31</string>
 		</dict>
 	</array>
 </dict>

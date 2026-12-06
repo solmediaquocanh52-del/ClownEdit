@@ -1,8 +1,21 @@
-# ClownEdit 1.0.30 — Facebook: cổng màu nền + ghim cỡ chữ
+# ClownEdit 1.0.31 — Facebook: màu nền từ pixel thật của cell
 
 ClownEdit là tweak riêng của anh (gói `com.anhdang.clownedit`), tách từ phần
 Anonymous / "chú hề" của ZUS: sửa nội dung tin nhắn **chỉ trên máy mình** để
 quay màn hình troll — người kia vẫn thấy tin gốc, máy chủ không đổi gì.
+
+## 1.0.31 thay đổi gì so với 1.0.30
+
+Anh báo vẫn "nền đen khi thay chữ". Log 1.0.30: cả hai lớp phủ
+đều lấy nen=#252728 — hoặc là nền tối thật (FB giao diện tối),
+hoặc màu tối rò rỉ (giao diện sáng) mà cổng 0.08 không chặn
+được (độ sáng ~0.145); và nền bong bóng bình luận có thể là lớp
+anh-em của lớp chữ, chuỗi đi lên không bao giờ thấy. 1.0.31
+cắt đứt đoán mò: vẽ lại layer của chính cell vào bitmap nhỏ
+và đọc pixel thật ngay sát mép trái khối chữ (dự phòng: ngay
+trên khối chữ). Thất bại mới quay về chuỗi lớp + cổng màu. Dòng
+DA PHU ghi thêm nguồn màu (px/lop) và chế độ giao diện.
+Messenger giữ nguyên 1.0.29.
 
 ## 1.0.30 thay đổi gì so với 1.0.29
 

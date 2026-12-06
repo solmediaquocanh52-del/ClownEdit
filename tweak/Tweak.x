@@ -1,19 +1,21 @@
-// ClownEdit 1.0.30 — Facebook: chan mau nen sai + ghim co chu.
+// ClownEdit 1.0.31 — Facebook: mau nen lop phu lay tu PIXEL
+// that cua cell, khong con doan qua chuoi lop.
 //
-// Log FB 1.0.29 (15:19–15:21): lop phu dap dung cho ca bai feed
-// (167 -> 186) lan binh luan (72 -> 79, trong man hinh binh
-// luan) — duong binh luan chay duoc. Hai loi con lai xu ly o
-// ban nay: (1) NEN DEN MOT SO CHO — ban truoc khong ghi mau nen
-// da lay nen khong ket toi duoc cell nao; ban nay (a) ghi mau
-// nen dang #RRGGBB vao dong DA PHU, (b) them cong mau: giao
-// dien SANG thi mau gan-den bi bo qua (khong the la nen bai
-// viet that), giao dien TOI thi bo mau gan-trang; cong ap dung
-// cho ca chuoi layer lan chuoi view khi lay mau. (2) CO CHU DO
-// LECH THEO TRANG THAI KHUNG — cung mot ban sua do ra ~15pt
-// ngay sau luu (cell con dung do) roi on dinh ~20pt; ban nay
-// ghim co lon nhat da do duoc cho moi chu goc va tai su dung,
-// het do thap luc dung do. Messenger giu nguyen 1.0.29 (cho log
-// phia Messenger de di tiep duong sau). Log KHONG chua noi dung.
+// Anh bao van "nen den khi thay chu". Log 1.0.30: ca hai lop
+// phu deu lay nen=#252728. Mau nay hoac la nen toi that (neu FB
+// dang giao dien toi) hoac la mau toi ro ri tu mot lop khong
+// phai nen bai viet (neu giao dien sang) — cong gan-den 0.08
+// cua 1.0.30 khong chan duoc vi do sang cua #252728 ~0.145.
+// Va con mot kha nang cau truc: nen bong bong binh luan co the
+// la lop ANH EM cua lop chu (nam canh, khong phai lop cha) —
+// chuoi di len khong bao gio thay duoc. Ban nay cat dut doan
+// mo: ve lai layer cua chinh cell vao bitmap nho va DOC PIXEL
+// that ngay sat mep trai khoi chu (du phong: ngay tren khoi
+// chu) — do la mau dang nam sau chu that su. That bai thi quay
+// ve chuoi lop + cong mau cua 1.0.30. Dong DA PHU ghi them
+// nguon mau (px/lop) va che do giao dien (sang/toi) de log sau
+// tu ket toi. Messenger giu nguyen 1.0.29. Log KHONG chua noi
+// dung.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -33,7 +35,7 @@ static NSString * const CEEditsNotification = @"com.anhdang.clownedit.editsChang
 static NSString * const CEClearEditsNotification = @"com.anhdang.clownedit.clearEdits";
 static NSString * const CEJBPlistPath = @"/var/jb/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
 static NSString * const CERealPlistPath = @"/var/mobile/Library/Preferences/com.anhdang.clownedit.plist";
-static NSString * const CETweakVersion = @"1.0.30";
+static NSString * const CETweakVersion = @"1.0.31";
 static NSString * const CEEditsKeyMessenger = @"edits_messenger";
 
 // ---------------------------------------------------------------------------
@@ -1650,6 +1652,50 @@ static BOOL CEFBColorAcceptable(UIColor *color, UIUserInterfaceStyle style) {
     return YES;
 }
 
+// 1.0.31: doc mau pixel THAT cua cell ngay canh khoi chu — ve
+// layer cua cell vao bitmap 9x9 quanh diem lay mau roi doc
+// pixel tam. Diem chinh: sat mep trai khoi chu (vung dem cua
+// bong bong); du phong: ngay tren khoi chu. Ngoai cell -> nil.
+static UIColor *CEFBSamplePixelNearLayer(UIView *cell, CALayer *rich) {
+    if (!cell || !rich || !cell.layer) return nil;
+    CGRect richInCell = [rich convertRect:rich.bounds toLayer:cell.layer];
+    CGFloat sx = richInCell.origin.x - 3.0;
+    CGFloat sy = richInCell.origin.y + richInCell.size.height / 2.0;
+    if (sx < 1.0) {
+        sx = richInCell.origin.x + richInCell.size.width / 2.0;
+        sy = richInCell.origin.y - 3.0;
+    }
+    if (sx < 0.0 || sy < 0.0 ||
+        sx >= cell.bounds.size.width || sy >= cell.bounds.size.height) {
+        return nil;
+    }
+    UIColor *result = nil;
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(9.0, 9.0), YES, 1.0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    if (ctx) {
+        CGContextTranslateCTM(ctx, 4.0 - sx, 4.0 - sy);
+        [cell.layer renderInContext:ctx];
+        UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+        if (img && img.CGImage) {
+            unsigned char px[4] = {0, 0, 0, 255};
+            CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+            CGContextRef one = CGBitmapContextCreate(px, 1, 1, 8, 4, cs,
+                (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+            if (one) {
+                CGContextDrawImage(one, CGRectMake(-4.0, -4.0, 9.0, 9.0), img.CGImage);
+                result = [UIColor colorWithRed:px[0] / 255.0
+                                         green:px[1] / 255.0
+                                          blue:px[2] / 255.0
+                                         alpha:1.0];
+                CGContextRelease(one);
+            }
+            CGColorSpaceRelease(cs);
+        }
+    }
+    UIGraphicsEndImageContext();
+    return result;
+}
+
 static NSString *CEFBHexForColor(UIColor *color) {
     if (!color) return @"?";
     CGFloat cr = 0, cg = 0, cb = 0, ca = 0;
@@ -1759,7 +1805,10 @@ static void CEFBApplyCoversToCell(UIView *cell) {
     // roi chuoi view bat dau tu CHINH cell (truoc day bat dau tu
     // cell.superview nen nhan trung lop chua den cua FB).
     UIUserInterfaceStyle ceStyle = cell.traitCollection.userInterfaceStyle;
-    UIColor *bg = nil;
+    // 1.0.31: uu tien mau PIXEL that cua cell; khong doc duoc
+    // moi dung chuoi lop + cong mau cua 1.0.30.
+    UIColor *bg = CEFBSamplePixelNearLayer(cell, rich);
+    NSString *bgSource = bg ? @"px" : @"lop";
     CALayer *bgLayer = rich.superlayer;
     NSUInteger bgSteps = 0;
     while (bgLayer && !bg && bgSteps < 24) {
@@ -1792,10 +1841,12 @@ static void CEFBApplyCoversToCell(UIView *cell) {
     cover.frame = frame;
     [rich.superlayer addSublayer:cover];
     CEWriteLogLine([NSString stringWithFormat:
-        @"phu-fb: DA PHU cell %@ — goc dai %lu -> moi dai %lu, co chu ~%.0f, nen=%@",
+        @"phu-fb: DA PHU cell %@ — goc dai %lu -> moi dai %lu, co chu ~%.0f, nen=%@(%@), chedo=%@",
         NSStringFromClass([cell class]),
         (unsigned long)[matched length], (unsigned long)[replacement length],
-        (double)font.pointSize, CEFBHexForColor(bg)]);
+        (double)font.pointSize, CEFBHexForColor(bg), bgSource,
+        ceStyle == UIUserInterfaceStyleDark ? @"toi" :
+            (ceStyle == UIUserInterfaceStyleLight ? @"sang" : @"?")]);
 }
 
 static void CEFBApplyCoversInWindow(UIWindow *window) {
@@ -3135,7 +3186,7 @@ static NSString *CEPanelInfoText(void) {
     NSMutableString *text = [[NSMutableString alloc] initWithString:CEPanelInfoText()];
     [text appendString:@"\n===== LOG (RAM) =====\n"];
     [text appendString:[CELogBufferSnapshot() componentsJoinedByString:@"\n"]];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.30-log.txt"];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ClownEdit-1.0.31-log.txt"];
     [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     UIActivityViewController *shareController =
         [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ]
@@ -3690,7 +3741,7 @@ static void CEInstallBadgeIfNeeded(void) {
 
         NSString *iosVersion = [[UIDevice currentDevice] systemVersion];
         CEWriteLogLine([NSString stringWithFormat:
-            @"=== ClownEdit 1.0.30 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
+            @"=== ClownEdit 1.0.31 | app=%@ | bundle=%@ | appVer=%@ (%@) | iOS=%@ | pid=%d | module=%@ ===",
             shortName, bundleID,
             gCEAppVersion ? gCEAppVersion : @"?", gCEAppBuild ? gCEAppBuild : @"?",
             iosVersion ? iosVersion : @"?", (int)getpid(),
